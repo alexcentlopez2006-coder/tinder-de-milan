@@ -29,7 +29,7 @@ service cloud.firestore {
       'currito',
       'ariel',
       'ivan',
-      'mister-cote'
+      'cote'
       ];
     }
 
