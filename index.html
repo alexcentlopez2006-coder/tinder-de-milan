@@ -399,6 +399,8 @@ h2 .arm{font-size:18px;height:24px;min-width:24px;margin-left:8px}
 /* =====================================================================
    DATOS — todo lo editable está aquí
    ===================================================================== */
+/* Versión de la app: si en GitHub hay otra distinta, la app se recarga sola */
+const APP_VERSION = '2026-12-01-goles';
 const US = 'Tinder de Milán';
 const VENUE = 'Fútbol 11 (7 Nº2) Wilfred Agbonavbare';
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=' +
@@ -1289,6 +1291,23 @@ function show(view){
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
 
 renderInicio(); renderJornada(); renderTabla(); renderPlantilla();
+/* ---------- Autoactualización: evita quedarse con una versión vieja en caché ---------- */
+async function checkUpdate(){
+  if(location.protocol==='file:') return;
+  try{
+    const r = await fetch(location.pathname+'?v='+Date.now(), {cache:'no-store'});
+    const m = (await r.text()).match(/APP_VERSION = '([^']+)'/);
+    if(m && m[1]!==APP_VERSION){
+      const k='tdm-upd-'+m[1];
+      try{ if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); }catch{}
+      const q = new URLSearchParams(location.search); q.set('v', m[1]);
+      location.replace(location.pathname+'?'+q.toString()+location.hash);
+    }
+  }catch{}
+}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); });
+
 renderUser();
 $('#userbtn').onclick=()=>openLogin();
 $('#modal').onclick=e=>{ if(e.target.id==='modal') closeLogin(); };
