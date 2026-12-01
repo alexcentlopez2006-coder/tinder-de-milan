@@ -104,6 +104,8 @@ h1,h2,h3,.hd{font-family:var(--hd);font-weight:400;letter-spacing:.03em;margin:0
 .notice{font-size:14px;color:var(--cream);background:var(--card2);border-left:3px solid var(--red-deep);padding:10px 12px;border-radius:0 10px 10px 0;margin-bottom:14px}
 .notice b{color:var(--gold)}
 .notice.ok{border-left-color:var(--gold)}
+.slots{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;color:var(--mut);font-size:13px}
+.slots b{font:400 30px var(--hd);line-height:1}
 .bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#2a2a2d;margin-bottom:8px}
 .bar i{display:block;height:100%}
 .bar .y{background:var(--goldgrad)}.bar .n{background:var(--red-deep)}
@@ -307,6 +309,9 @@ const PLAYERS = [
   {n:9,  name:'Jugador 9', pos:'DEL', pj:0, g:0, a:0},
   {n:11, name:'Jugador 11',pos:'DEL', pj:0, g:0, a:0},
 ];
+/* Fútbol 7: máximo de jugadores convocados por partido */
+const MAX_CONV = 12;
+
 const POS_NAME = {POR:'Porteros', DEF:'Defensas', MED:'Centrocampistas', DEL:'Delanteros'};
 const POS_ONE  = {POR:'Portero', DEF:'Defensa', MED:'Centrocampista', DEL:'Delantero'};
 
@@ -425,6 +430,7 @@ function renderInicio(){
   const yes = PLAYERS.filter(p=>votes[p.n]==='si').length;
   const no  = PLAYERS.filter(p=>votes[p.n]==='no').length;
   const tot = PLAYERS.length;
+  const full = yes >= MAX_CONV;
 
   el.innerHTML = `
   <article class="hero">
@@ -456,15 +462,18 @@ function renderInicio(){
       <span class="lock ${isOpen?'open':'closed'}">${isOpen?I.unlock+'Abierta':I.lock+'Cerrada'}</span>
     </div>
     ${isOpen
-      ? `<div class="notice ok">Marca <b>✓</b> si puedes ir contra <b>${esc(rival)}</b> o <b>✕</b> si no puedes.</div>`
+      ? (full
+          ? `<div class="notice">Convocatoria <b>completa</b>: ya hay ${MAX_CONV} jugadores. Si alguien se borra, se libera una plaza.</div>`
+          : `<div class="notice ok">Marca <b>✓</b> si puedes ir contra <b>${esc(rival)}</b> o <b>✕</b> si no puedes. Máximo <b>${MAX_CONV} jugadores</b>.</div>`)
       : `<div class="notice">${dated
           ? `Se abre el <b>${fmtLong(opens)} a las 9:00</b>.`
           : `Se abrirá el miércoles a las 9:00 cuando se confirme la fecha.`}</div>`}
-    <div class="bar" role="img" aria-label="${yes} pueden, ${no} no pueden">
-      <i class="y" style="width:${yes/tot*100}%"></i><i class="n" style="width:${no/tot*100}%"></i>
+    <div class="slots"><b class="gold-txt">${yes}/${MAX_CONV}</b><span>plazas ocupadas</span></div>
+    <div class="bar" role="img" aria-label="${yes} de ${MAX_CONV} plazas ocupadas">
+      <i class="y" style="width:${Math.min(yes,MAX_CONV)/MAX_CONV*100}%"></i>
     </div>
     <div class="legend">
-      <span class="y"><b>${yes}</b>pueden</span>
+      <span class="y"><b>${yes}</b>van</span>
       <span class="n"><b>${no}</b>no pueden</span>
       <span class="p"><b>${tot-yes-no}</b>sin responder</span>
     </div>
@@ -473,7 +482,7 @@ function renderInicio(){
         <span class="num">${p.n}</span>
         <span class="name">${esc(p.name)}</span>
         <span class="vote">
-          <button class="yes" data-p="${p.n}" data-v="si" aria-label="${esc(p.name)} puede" aria-pressed="${votes[p.n]==='si'}" ${isOpen?'':'disabled'}>${I.yes}</button>
+          <button class="yes" data-p="${p.n}" data-v="si" aria-label="${esc(p.name)} puede" aria-pressed="${votes[p.n]==='si'}" ${isOpen && (votes[p.n]==='si' || !full)?'':'disabled'}>${I.yes}</button>
           <button class="no"  data-p="${p.n}" data-v="no" aria-label="${esc(p.name)} no puede" aria-pressed="${votes[p.n]==='no'}" ${isOpen?'':'disabled'}>${I.no}</button>
         </span>
       </div>`).join('')}
@@ -482,7 +491,10 @@ function renderInicio(){
 
   el.querySelectorAll('.vote button').forEach(b=>b.onclick=()=>{
     const v = store.get(key,{});
-    v[b.dataset.p] = v[b.dataset.p]===b.dataset.v ? undefined : b.dataset.v;
+    const turnOn = v[b.dataset.p]!==b.dataset.v;
+    const taken = PLAYERS.filter(p=>v[p.n]==='si').length;
+    if(turnOn && b.dataset.v==='si' && taken>=MAX_CONV) return; // no caben más de 12
+    v[b.dataset.p] = turnOn ? b.dataset.v : undefined;
     store.set(key,v); renderInicio();
   });
   $('#demo').onclick=()=>{demoOpen=!demoOpen;renderInicio()};
