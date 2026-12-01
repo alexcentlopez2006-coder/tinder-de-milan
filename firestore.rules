@@ -102,6 +102,21 @@ service cloud.firestore {
       allow delete: if capitan();
     }
 
+    // Ajustes a mano de las estadísticas (se suman a lo automático). Solo capitanes.
+    //   ajustes/cote = { pj, g, a, cs, por, actualizado }
+    function entero(x) {
+      return x is int && x >= -500 && x <= 500;
+    }
+    match /ajustes/{jugador} {
+      allow read: if true;
+      allow create, update: if capitan() && jugador in plantilla()
+        && request.resource.data.keys().hasOnly(['pj', 'g', 'a', 'cs', 'por', 'actualizado'])
+        && entero(request.resource.data.pj) && entero(request.resource.data.g)
+        && entero(request.resource.data.a) && entero(request.resource.data.cs)
+        && request.resource.data.por == me();
+      allow delete: if capitan();
+    }
+
     // Todo lo demás, cerrado.
     match /{document=**} {
       allow read, write: if false;

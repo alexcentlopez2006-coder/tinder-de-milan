@@ -334,6 +334,9 @@ h2 .arm{font-size:18px;height:24px;min-width:24px;margin-left:8px}
 .gr .pchk{grid-column:2 / span 2;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--cream)}
 .gr .pchk input{width:20px;height:20px;accent-color:#d6b26a}
 .ed-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sed{display:grid;gap:6px}
+.sed-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:var(--card2);color:var(--cream);font-weight:700}
+.sed-row .stp-c{margin:0}.sed-row .stp-c b{font-size:34px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -682,6 +685,7 @@ const CONV = {
    ===================================================================== */
 const RES = {
   data: {}, convs: {},       // resultados guardados · convocados de cada jornada (para "partidos jugados")
+  adj: {},                   // ajustes a mano de los capitanes: id -> {pj, g, a, cs} (se suman)
   init(){
     if(FB.mode==='online'){
       const {collection, onSnapshot} = FB.fs;
@@ -691,8 +695,12 @@ const RES = {
       onSnapshot(collection(FB.db,'convocatorias'), snap=>{
         this.convs={}; snap.forEach(d=>this.convs[d.id]=(d.data().si||[])); refreshResults();
       }, err=>console.error(err));
+      onSnapshot(collection(FB.db,'ajustes'), snap=>{
+        this.adj={}; snap.forEach(d=>this.adj[d.id]=d.data()); refreshResults();
+      }, err=>console.error(err));
     } else if(FB.mode==='local'){
       this.data = store.get('tdm-res', {});
+      this.adj = store.get('tdm-adj', {});
       FIXTURES.forEach(f=>{ const d=store.get('tdm-conv3-J'+f.j,null); if(d) this.convs['J'+f.j]=d.si||[]; });
     }
   },
@@ -704,6 +712,17 @@ const RES = {
     }
     if(FB.mode!=='local') return 'error';
     this.data[key] = {...val, por:AUTH.me}; store.set('tdm-res', this.data); refreshResults(); return 'ok';
+  },
+  // Ajuste a mano de las estadísticas de un jugador (lo que se suma a lo automático)
+  async saveAdj(id, val){
+    const clean = {pj:val.pj|0, g:val.g|0, a:val.a|0, cs:val.cs|0};
+    if(FB.mode==='online'){
+      const {doc, setDoc, serverTimestamp} = FB.fs;
+      try{ await setDoc(doc(FB.db,'ajustes',id), {...clean, por:AUTH.me, actualizado:serverTimestamp()}); return 'ok'; }
+      catch(e){ console.error(e); return 'error'; }
+    }
+    if(FB.mode!=='local') return 'error';
+    this.adj[id] = {...clean, por:AUTH.me}; store.set('tdm-adj', this.adj); refreshResults(); return 'ok';
   },
   async remove(key){
     if(FB.mode==='online'){
@@ -730,11 +749,14 @@ function statsOf(p){
     s.goles.forEach(x=>{ if(x.autor===p.id) g++; if(x.asist===p.id) a++; });
     if((RES.convs['J'+f.j]||[]).includes(p.id)){ pj++; if(rival===0) cs++; }
   });
-  return {pj,g,a,cs};
+  const adj = RES.adj[p.id] || {};
+  pj+=adj.pj|0; g+=adj.g|0; a+=adj.a|0; cs+=adj.cs|0;
+  return {pj:Math.max(0,pj), g:Math.max(0,g), a:Math.max(0,a), cs:Math.max(0,cs)};
 }
 function refreshResults(){
   renderJornada(); renderTabla();
   if(openMatchKey) openMatch(openMatchKey, true);
+  if(openPlayerN!==null && !SED) openPlayer(openPlayerN);
 }
 
 function toast(msg){
@@ -1028,7 +1050,7 @@ function goalsSummary(goles, short){
 }
 function openMatch(key, refresh){
   if(refresh && ED) return;                 // no pisar lo que el capitán está escribiendo
-  openMatchKey = key;
+  openMatchKey = key; openPlayerN = null; SED = null;
   const g = gameByKey(key), s = sc(g), ours = g.home===US||g.away===US;
   const started = g.when && g.when < new Date();
   const canEdit = isEditor() && (started || /[?&]prueba/.test(location.search));
@@ -1133,25 +1155,51 @@ function renderPlantilla(){
   }).join('');
   $('#v-plantilla').querySelectorAll('.player').forEach(b=>b.onclick=()=>openPlayer(+b.dataset.p));
 }
+let openPlayerN = null, SED = null;   // SED = estadísticas que está corrigiendo un capitán
+const STAT_KEYS = p => p.pos==='POR' ? [['pj','Partidos jugados'],['cs','Porterías a cero'],['g','Goles'],['a','Asistencias']]
+                                     : [['pj','Partidos jugados'],['g','Goles'],['a','Asistencias']];
 function openPlayer(n){
   const p = PLAYERS.find(p=>p.n===n), st = statsOf(p);
-  openMatchKey = null; ED = null;
-  const stats = p.pos==='POR'
-    ? [[st.pj,'Partidos jugados'],[st.cs,'Porterías a cero']]
-    : [[st.pj,'Partidos jugados'],[st.g,'Goles'],[st.a,'Asistencias']];
-  $('#sheet-body').innerHTML = `
+  openMatchKey = null; ED = null; openPlayerN = n;
+  const keys = STAT_KEYS(p).filter(([k])=> SED || p.pos!=='POR' || k==='pj' || k==='cs' || st[k]>0);
+  const head = `
     <div class="cuff" aria-hidden="true"></div>
     <div class="sheet-in">
     <button class="x" id="close" aria-label="Cerrar">${I.x}</button>
     <div class="crown">${wreath()}<span class="big gold-txt">${p.n}</span></div>
     <h2 id="sheet-name">${esc(p.name)}${p.id===CAPITAN?ARM:''}</h2>
-    <div class="m">${POS_ONE[p.pos]}${p.id===CAPITAN?' · Capitán':''}</div>
-    <div class="stats">${stats.map(([v,l])=>`<div class="stat"><b class="gold-txt">${v}</b><small>${l}</small></div>`).join('')}</div>
+    <div class="m">${POS_ONE[p.pos]}${p.id===CAPITAN?' · Capitán':''}</div>`;
+  if(SED){
+    $('#sheet-body').innerHTML = head + `
+      <div class="gl-title">${I.edit}Corregir estadísticas</div>
+      <div class="sed">${keys.map(([k,l])=>`<div class="sed-row"><span>${l}</span>
+        <div class="stp-c"><button type="button" data-k="${k}" data-d="-1" aria-label="Menos ${l}">−</button><b>${SED[k]}</b><button type="button" data-k="${k}" data-d="1" aria-label="Más ${l}">+</button></div></div>`).join('')}</div>
+      <div class="pin-err" id="sederr" role="alert"></div>
+      <div class="ed-acts"><button class="leave" id="sedcancel">Cancelar</button><button class="act solid" id="sedsave">Guardar</button></div>
+      </div>`;
+    $('#close').onclick=()=>{ SED=null; closePlayer(); };
+    $('#sedcancel').onclick=()=>{ SED=null; openPlayer(n); };
+    document.querySelectorAll('.sed [data-k]').forEach(b=>b.onclick=()=>{ SED[b.dataset.k]=Math.max(0,Math.min(500,SED[b.dataset.k]+(+b.dataset.d))); openPlayer(n); });
+    $('#sedsave').onclick=async()=>{
+      // lo que se guarda es la diferencia con lo automático, para que siga sumando con los próximos resultados
+      const auto = statsOf({...p}), prev = RES.adj[p.id]||{}, adj={};
+      ['pj','g','a','cs'].forEach(k=>{ adj[k] = SED[k] - (auto[k] - (prev[k]|0)); });
+      const btn=$('#sedsave'); btn.disabled=true; btn.textContent='Guardando…';
+      const r = await RES.saveAdj(p.id, adj);
+      if(r==='ok'){ SED=null; toast('Estadísticas guardadas'); openPlayer(n); }
+      else { btn.disabled=false; btn.textContent='Guardar'; $('#sederr').textContent='No se ha podido guardar. ¿Has entrado como capitán?'; }
+    };
+    return;
+  }
+  $('#sheet-body').innerHTML = head + `
+    <div class="stats">${keys.map(([k,l])=>`<div class="stat"><b class="gold-txt">${st[k]}</b><small>${l}</small></div>`).join('')}</div>
+    ${isEditor()?`<button class="act" id="sededit" style="width:100%;margin-top:14px">${I.edit}Corregir estadísticas</button>`:''}
     </div>`;
   $('#sheet').classList.add('on');
-  $('#close').onclick=closePlayer; $('#close').focus();
+  $('#close').onclick=closePlayer;
+  if($('#sededit')) $('#sededit').onclick=()=>{ SED = {...statsOf(p)}; openPlayer(n); };
 }
-function closePlayer(){$('#sheet').classList.remove('on'); openMatchKey=null; ED=null;}
+function closePlayer(){$('#sheet').classList.remove('on'); openMatchKey=null; ED=null; openPlayerN=null; SED=null;}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closePlayer()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlayer()});
 
