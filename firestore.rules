@@ -86,6 +86,22 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Resultados: solo los capitanes (Cote y Cito) los ponen. Lo ve todo el mundo.
+    //   resultados/J7_5 = { hg, ag, goles:[{autor, asist, pen}], por, actualizado }
+    function capitan() {
+      return logueado() && me() in ['cote', 'cito'];
+    }
+    match /resultados/{partido} {
+      allow read: if true;
+      allow create, update: if capitan() && partido.matches('J[0-9]{1,2}_[0-5]')
+        && request.resource.data.keys().hasOnly(['hg', 'ag', 'goles', 'por', 'actualizado'])
+        && request.resource.data.hg is int && request.resource.data.hg >= 0 && request.resource.data.hg <= 30
+        && request.resource.data.ag is int && request.resource.data.ag >= 0 && request.resource.data.ag <= 30
+        && request.resource.data.goles is list && request.resource.data.goles.size() <= 30
+        && request.resource.data.por == me();
+      allow delete: if capitan();
+    }
+
     // Todo lo demás, cerrado.
     match /{document=**} {
       allow read, write: if false;
