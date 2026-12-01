@@ -363,28 +363,35 @@ const CALENDAR = {
   22: ['2027-05-09', [['PRO-SUC'],['CAN-RVB'],['RAI-REC'],['VAL-FUR'],['PER-TDM'],['INT-TOL']]],
 };
 
-/* Plantilla (nombres de ejemplo — sustituir por los reales)
+/* Plantilla del Tinder de Milán
    pos: POR, DEF, MED, DEL · pj = partidos jugados · cs = porterías a cero */
 const PLAYERS = [
-  {n:1,  name:'Portero 1', pos:'POR', pj:0, cs:0},
-  {n:13, name:'Portero 2', pos:'POR', pj:0, cs:0},
-  {n:2,  name:'Jugador 2', pos:'DEF', pj:0, g:0, a:0},
-  {n:3,  name:'Jugador 3', pos:'DEF', pj:0, g:0, a:0},
-  {n:4,  name:'Jugador 4', pos:'DEF', pj:0, g:0, a:0},
-  {n:5,  name:'Jugador 5', pos:'DEF', pj:0, g:0, a:0},
-  {n:6,  name:'Jugador 6', pos:'MED', pj:0, g:0, a:0},
-  {n:8,  name:'Jugador 8', pos:'MED', pj:0, g:0, a:0},
-  {n:10, name:'Jugador 10',pos:'MED', pj:0, g:0, a:0},
-  {n:14, name:'Jugador 14',pos:'MED', pj:0, g:0, a:0},
-  {n:7,  name:'Jugador 7', pos:'DEL', pj:0, g:0, a:0},
-  {n:9,  name:'Jugador 9', pos:'DEL', pj:0, g:0, a:0},
-  {n:11, name:'Jugador 11',pos:'DEL', pj:0, g:0, a:0},
+  // Porteros
+  {n:17, name:'Yuyu',        pos:'POR', pj:0, cs:0},
+  // Defensas
+  {n:4,  name:'Vk',          pos:'DEF', pj:0, g:0, a:0},
+  {n:91, name:'Sierra',      pos:'DEF', pj:0, g:0, a:0},
+  {n:12, name:'Rubén',       pos:'DEF', pj:0, g:0, a:0},
+  {n:8,  name:'Raúl',        pos:'DEF', pj:0, g:0, a:0},
+  {n:69, name:'Anghelescu',  pos:'DEF', pj:0, g:0, a:0},
+  {n:6,  name:'Víctor',      pos:'DEF', pj:0, g:0, a:0},
+  {n:5,  name:'Bryan',       pos:'DEF', pj:0, g:0, a:0},
+  // Medio centros y extremos
+  {n:77, name:'Cito',        pos:'MED', pj:0, g:0, a:0},
+  {n:11, name:'Tripix',      pos:'MED', pj:0, g:0, a:0},
+  {n:14, name:'Alex',        pos:'MED', pj:0, g:0, a:0},
+  {n:10, name:'Astu',        pos:'MED', pj:0, g:0, a:0},
+  {n:20, name:'Currito',     pos:'MED', pj:0, g:0, a:0},
+  {n:80, name:'Ariel',       pos:'MED', pj:0, g:0, a:0},
+  // Delanteros
+  {n:19, name:'Iván',        pos:'DEL', pj:0, g:0, a:0},
+  {n:9,  name:'Míster Cote', pos:'DEL', pj:0, g:0, a:0},
 ];
 /* Fútbol 7: máximo de jugadores convocados por partido */
 const MAX_CONV = 12;
 
-const POS_NAME = {POR:'Porteros', DEF:'Defensas', MED:'Centrocampistas', DEL:'Delanteros'};
-const POS_ONE  = {POR:'Portero', DEF:'Defensa', MED:'Centrocampista', DEL:'Delantero'};
+const POS_NAME = {POR:'Porteros', DEF:'Defensas', MED:'Medio centros y extremos', DEL:'Delanteros'};
+const POS_ONE  = {POR:'Portero', DEF:'Defensa', MED:'Medio/Extremo', DEL:'Delantero'};
 
 /* =====================================================================
    PREPARACIÓN DE DATOS

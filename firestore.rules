@@ -14,19 +14,22 @@ service cloud.firestore {
     // (Si cambia la plantilla, hay que actualizar esta lista)
     function plantilla() {
       return [
-      'portero-1',
-      'portero-2',
-      'jugador-2',
-      'jugador-3',
-      'jugador-4',
-      'jugador-5',
-      'jugador-6',
-      'jugador-8',
-      'jugador-10',
-      'jugador-14',
-      'jugador-7',
-      'jugador-9',
-      'jugador-11'
+      'yuyu',
+      'vk',
+      'sierra',
+      'ruben',
+      'raul',
+      'anghelescu',
+      'victor',
+      'bryan',
+      'cito',
+      'tripix',
+      'alex',
+      'astu',
+      'currito',
+      'ariel',
+      'ivan',
+      'mister-cote'
       ];
     }
 
