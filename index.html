@@ -416,7 +416,7 @@ h2 .arm{font-size:18px;height:24px;min-width:24px;margin-left:8px}
    DATOS — todo lo editable está aquí
    ===================================================================== */
 /* Versión de la app: si en GitHub hay otra distinta, la app se recarga sola */
-const APP_VERSION = '2026-12-01-top2';
+const APP_VERSION = '2026-12-01-j6';
 const US = 'Tinder de Milán';
 const VENUE = 'Fútbol 11 (7 Nº2) Wilfred Agbonavbare';
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=' +
@@ -433,14 +433,15 @@ const TEAMS = Object.values(T);
 /* Calendario oficial (deportesweb.madrid.es)
    Cada jornada: fecha y sus 6 partidos en orden (09:00, 10:00 … 14:00).
    Cada partido: 'LOC-VIS' y, si ya se jugó, el resultado 'golesLocal-golesVisitante'.
-   Para meter un resultado nuevo: cambia ['SUC-TDM'] por ['SUC-TDM','2-3'] */
+   Para meter un resultado nuevo: cambia ['SUC-TDM'] por ['SUC-TDM','2-3']
+   Opcional, goleadores del Tinder: ['SUC-TDM','2-3','cito,cote,cote'] */
 const CALENDAR = {
   1:  ['2026-10-18', [['INT-VAL','3-0'],['PER-TOL','3-5'],['PRO-TDM','4-8'],['RAI-SUC','3-4'],['CAN-REC','3-4'],['FUR-RVB','3-4']]],
   2:  ['2026-10-25', [['REC-FUR','2-4'],['VAL-RVB','3-2'],['SUC-CAN','3-2'],['TDM-RAI','5-0'],['TOL-PRO','2-7'],['INT-PER','4-0']]],
   3:  ['2026-11-08', [['RAI-TOL','3-3'],['PRO-INT','0-10'],['PER-VAL','3-5'],['CAN-TDM','3-3'],['FUR-SUC','1-4'],['RVB-REC','1-3']]],
   4:  ['2026-11-15', [['TOL-CAN','3-1'],['SUC-RVB','1-3'],['TDM-FUR','5-5'],['VAL-REC','4-3'],['INT-RAI','3-1'],['PER-PRO','1-5']]],
   5:  ['2026-11-22', [['RVB-TDM','4-3'],['RAI-PER','6-3'],['CAN-INT','1-3'],['FUR-TOL','4-2'],['PRO-VAL','1-2'],['REC-SUC','3-4']]],
-  6:  ['2026-11-29', [['PRO-RAI','7-1'],['TDM-REC','5-2'],['TOL-RVB','1-2'],['INT-FUR','7-1'],['PER-CAN','5-2'],['VAL-SUC','5-1']]],
+  6:  ['2026-11-29', [['PRO-RAI','7-1'],['TDM-REC','5-2','cito,cito,cote,alex,anghelescu'],['TOL-RVB','1-2'],['INT-FUR','7-1'],['PER-CAN','5-2'],['VAL-SUC','5-1']]],
   7:  ['2026-12-13', [['RAI-VAL'],['CAN-PRO'],['FUR-PER'],['RVB-INT'],['REC-TOL'],['SUC-TDM']]],
   8:  ['2026-12-20', [['TOL-SUC'],['VAL-TDM'],['INT-REC'],['PER-RVB'],['PRO-FUR'],['RAI-CAN']]],
   9:  ['2027-01-10', [['RVB-PRO'],['FUR-RAI'],['CAN-VAL'],['REC-PER'],['SUC-INT'],['TDM-TOL']]],
@@ -461,7 +462,7 @@ const CALENDAR = {
 
 /* Plantilla del Tinder de Milán
    pos: POR, DEF, MED, DEL · pj = partidos jugados · cs = porterías a cero
-   g = goles de las jornadas 1-6 (casillero); lo nuevo se suma solo desde la app */
+   g = goles de las jornadas 1-5 (casillero, sin la J6); la J6 y lo nuevo se suman solos */
 const PLAYERS = [
   // Porteros
   {n:17, name:'Yuyu',        pos:'POR', pj:0, cs:0},
@@ -470,19 +471,19 @@ const PLAYERS = [
   {n:91, name:'Sierra',      pos:'DEF', pj:0, g:3, a:0},
   {n:12, name:'Rubén',       pos:'DEF', pj:0, g:1, a:0},
   {n:8,  name:'Raúl',        pos:'DEF', pj:0, g:0, a:0},
-  {n:69, name:'Anghelescu',  pos:'DEF', pj:0, g:1, a:0},
+  {n:69, name:'Anghelescu',  pos:'DEF', pj:0, g:0, a:0},
   {n:6,  name:'Víctor',      pos:'DEF', pj:0, g:0, a:0},
   {n:5,  name:'Bryan',       pos:'DEF', pj:0, g:0, a:0},
   // Medio centros y extremos
-  {n:77, name:'Cito',        pos:'MED', pj:0, g:8, a:0},
+  {n:77, name:'Cito',        pos:'MED', pj:0, g:6, a:0},
   {n:11, name:'Tripix',      pos:'MED', pj:0, g:0, a:0},
-  {n:14, name:'Alex',        pos:'MED', pj:0, g:2, a:0},
+  {n:14, name:'Alex',        pos:'MED', pj:0, g:1, a:0},
   {n:10, name:'Astu',        pos:'MED', pj:0, g:0, a:0},
   {n:20, name:'Currito',     pos:'MED', pj:0, g:4, a:0},
   {n:80, name:'Ariel',       pos:'MED', pj:0, g:0, a:0},
   // Delanteros
   {n:19, name:'Iván',        pos:'DEL', pj:0, g:2, a:0},
-  {n:9,  name:'Cote',        pos:'DEL', pj:0, g:7, a:0},
+  {n:9,  name:'Cote',        pos:'DEL', pj:0, g:6, a:0},
 ];
 /* Fútbol 7: máximo de jugadores convocados por partido */
 const MAX_CONV = 12;
@@ -498,9 +499,10 @@ const POS_ONE  = {POR:'Portero', DEF:'Defensa', MED:'Medio/Extremo', DEL:'Delant
    ===================================================================== */
 const FIXTURES = Object.entries(CALENDAR).map(([j,[date,games]])=>({
   j:+j,
-  games: games.map(([pair,res],k)=>{
+  games: games.map(([pair,res,gl],k)=>{
     const [h,a] = pair.split('-'), [hg,ag] = res ? res.split('-').map(Number) : [null,null];
     return {home:T[h], away:T[a], hg, ag, key:`J${j}_${k}`, j:+j,
+      goles: gl ? gl.split(',').map(x=>({autor:x.trim(), asist:'', pen:false})) : [],
       when:new Date(`${date}T${String(9+k).padStart(2,'0')}:00:00`)};
   })
 }));
@@ -756,14 +758,14 @@ const isEditor = () => !!AUTH.me && EDITORES.includes(AUTH.me);
 function sc(g){
   const r = RES.data[g.key];
   if(r) return {hg:r.hg, ag:r.ag, goles:r.goles||[]};
-  return {hg:g.hg, ag:g.ag, goles:[]};
+  return {hg:g.hg, ag:g.ag, goles:g.goles||[]};
 }
 const played = g => { const s=sc(g); return s.hg!==null && s.hg!==undefined; };
 // Estadísticas de un jugador: base escrita a mano + lo que sale de los resultados
 function statsOf(p){
   let pj=p.pj||0, g=p.g||0, a=p.a||0, cs=p.cs||0;
   FIXTURES.forEach(f=>{
-    const m=ourGame(f); if(!m || !RES.data[m.key]) return;
+    const m=ourGame(f); if(!m || !played(m)) return;
     const s=sc(m), rival = m.home===US ? s.ag : s.hg;
     s.goles.forEach(x=>{ if(x.autor===p.id) g++; if(x.asist===p.id) a++; });
     if((RES.convs['J'+f.j]||[]).includes(p.id)){ pj++; if(rival===0) cs++; }
