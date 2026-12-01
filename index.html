@@ -225,37 +225,41 @@ const VENUE = 'Fútbol 11 (7 Nº2) Wilfred Agbonavbare';
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=' +
   encodeURIComponent('Campo de fútbol Wilfred Agbonavbare, Madrid');
 
-const TEAMS = [US, 'Prowave FC', 'Raimon CF', 'Real Cansancio FC', 'Real Furcia CF',
-  'Real Valencia Balompié', 'Recreativo de Juerga', 'Suchitepéquez', 'Vallecas United',
-  'Toledano FC', 'CDE Intervías', 'Peruanos FC'];
+/* Abreviaturas de los equipos (solo para escribir el calendario más corto) */
+const T = {
+  TDM: US, PRO:'Prowave FC', RAI:'Raimon CF', CAN:'Real Cansancio FC', FUR:'Real Furcia CF',
+  RVB:'Real Valencia Balompié', REC:'Recreativo de Juerga', SUC:'Suchitepéquez',
+  VAL:'Vallecas United', TOL:'Toledano FC', INT:'CDE Intervías', PER:'Peruanos FC',
+};
+const TEAMS = Object.values(T);
 
-/* Calendario oficial. Cada jornada tiene una lista de partidos:
-   [local, visitante, 'AAAA-MM-DD', 'HH:MM', golesLocal, golesVisitante]
-   Para meter un resultado, rellena los dos últimos números.
-   Para añadir el resto de partidos de una jornada, añade más líneas. */
+/* Calendario oficial (deportesweb.madrid.es)
+   Cada jornada: fecha y sus 6 partidos en orden (09:00, 10:00 … 14:00).
+   Cada partido: 'LOC-VIS' y, si ya se jugó, el resultado 'golesLocal-golesVisitante'.
+   Para meter un resultado nuevo: cambia ['SUC-TDM'] por ['SUC-TDM','2-3'] */
 const CALENDAR = {
-  1:  [['Prowave FC', US, '2026-10-18', '11:00', null, null]],
-  2:  [[US, 'Raimon CF', '2026-10-25', '12:00', null, null]],
-  3:  [['Real Cansancio FC', US, '2026-11-08', '12:00', null, null]],
-  4:  [[US, 'Real Furcia CF', '2026-11-15', '11:00', null, null]],
-  5:  [['Real Valencia Balompié', US, '2026-11-22', '09:00', null, null]],
-  6:  [[US, 'Recreativo de Juerga', '2026-11-29', '10:00', null, null]],
-  7:  [['Suchitepéquez', US, '2026-12-13', '14:00', null, null]],
-  8:  [['Vallecas United', US, '2026-12-20', '10:00', null, null]],
-  9:  [[US, 'Toledano FC', '2027-01-10', '14:00', null, null]],
-  10: [['CDE Intervías', US, '2027-01-17', '10:00', null, null]],
-  11: [[US, 'Peruanos FC', '2027-01-24', '09:00', null, null]],
-  12: [[US, 'Prowave FC', '2027-01-31', '11:00', null, null]],
-  13: [['Raimon CF', US, '2027-02-07', '12:00', null, null]],
-  14: [[US, 'Real Cansancio FC', '2027-02-21', '12:00', null, null]],
-  15: [['Real Furcia CF', US, '2027-02-28', '09:00', null, null]],
-  16: [[US, 'Real Valencia Balompié', '2027-03-07', '13:00', null, null]],
-  17: [['Recreativo de Juerga', US, '2027-03-14', '10:00', null, null]],
-  18: [[US, 'Suchitepéquez', '2027-04-04', '09:00', null, null]],
-  19: [[US, 'Vallecas United', '2027-04-11', '09:00', null, null]],
-  20: [['Toledano FC', US, '2027-04-18', '14:00', null, null]],
-  21: [[US, 'CDE Intervías', '2027-04-25', '10:00', null, null]],
-  22: [['Peruanos FC', US, null, null, null, null]], // fecha por confirmar
+  1:  ['2026-10-18', [['INT-VAL','3-0'],['PER-TOL','3-5'],['PRO-TDM','4-8'],['RAI-SUC','3-4'],['CAN-REC','3-4'],['FUR-RVB','3-4']]],
+  2:  ['2026-10-25', [['REC-FUR','2-4'],['VAL-RVB','3-2'],['SUC-CAN','3-2'],['TDM-RAI','5-0'],['TOL-PRO','2-7'],['INT-PER','4-0']]],
+  3:  ['2026-11-08', [['RAI-TOL','3-3'],['PRO-INT','0-10'],['PER-VAL','3-5'],['CAN-TDM','3-3'],['FUR-SUC','1-4'],['RVB-REC','1-3']]],
+  4:  ['2026-11-15', [['TOL-CAN','3-1'],['SUC-RVB','1-3'],['TDM-FUR','5-5'],['VAL-REC','4-3'],['INT-RAI','3-1'],['PER-PRO','1-5']]],
+  5:  ['2026-11-22', [['RVB-TDM','4-3'],['RAI-PER','6-3'],['CAN-INT','1-3'],['FUR-TOL','4-2'],['PRO-VAL','1-2'],['REC-SUC','3-4']]],
+  6:  ['2026-11-29', [['PRO-RAI','7-1'],['TDM-REC','5-2'],['TOL-RVB','1-2'],['INT-FUR','7-1'],['PER-CAN','5-2'],['VAL-SUC','5-1']]],
+  7:  ['2026-12-13', [['RAI-VAL'],['CAN-PRO'],['FUR-PER'],['RVB-INT'],['REC-TOL'],['SUC-TDM']]],
+  8:  ['2026-12-20', [['TOL-SUC'],['VAL-TDM'],['INT-REC'],['PER-RVB'],['PRO-FUR'],['RAI-CAN']]],
+  9:  ['2027-01-10', [['RVB-PRO'],['FUR-RAI'],['CAN-VAL'],['REC-PER'],['SUC-INT'],['TDM-TOL']]],
+  10: ['2027-01-17', [['PRO-REC'],['INT-TDM'],['PER-SUC'],['VAL-TOL'],['RAI-RVB'],['CAN-FUR']]],
+  11: ['2027-01-24', [['TDM-PER'],['RVB-CAN'],['REC-RAI'],['SUC-PRO'],['FUR-VAL'],['TOL-INT']]],
+  12: ['2027-01-31', [['RVB-FUR'],['TOL-PER'],['TDM-PRO'],['SUC-RAI'],['REC-CAN'],['VAL-INT']]],
+  13: ['2027-02-07', [['RVB-VAL'],['FUR-REC'],['CAN-SUC'],['RAI-TDM'],['PRO-TOL'],['PER-INT']]],
+  14: ['2027-02-21', [['INT-PRO'],['VAL-PER'],['TOL-RAI'],['TDM-CAN'],['SUC-FUR'],['REC-RVB']]],
+  15: ['2027-02-28', [['FUR-TDM'],['RVB-SUC'],['REC-VAL'],['CAN-TOL'],['RAI-INT'],['PRO-PER']]],
+  16: ['2027-03-07', [['TOL-FUR'],['PER-RAI'],['INT-CAN'],['VAL-PRO'],['TDM-RVB'],['SUC-REC']]],
+  17: ['2027-03-14', [['CAN-PER'],['REC-TDM'],['RVB-TOL'],['FUR-INT'],['SUC-VAL'],['RAI-PRO']]],
+  18: ['2027-04-04', [['TDM-SUC'],['PRO-CAN'],['PER-FUR'],['INT-RVB'],['TOL-REC'],['VAL-RAI']]],
+  19: ['2027-04-11', [['TDM-VAL'],['SUC-TOL'],['REC-INT'],['RVB-PER'],['FUR-PRO'],['CAN-RAI']]],
+  20: ['2027-04-18', [['RAI-FUR'],['VAL-CAN'],['PRO-RVB'],['PER-REC'],['INT-SUC'],['TOL-TDM']]],
+  21: ['2027-04-25', [['SUC-PER'],['TDM-INT'],['TOL-VAL'],['REC-PRO'],['RVB-RAI'],['FUR-CAN']]],
+  22: ['2027-05-09', [['PRO-SUC'],['CAN-RVB'],['RAI-REC'],['VAL-FUR'],['PER-TDM'],['INT-TOL']]],
 };
 
 /* Plantilla (nombres de ejemplo — sustituir por los reales)
@@ -281,12 +285,13 @@ const POS_ONE  = {POR:'Portero', DEF:'Defensa', MED:'Centrocampista', DEL:'Delan
 /* =====================================================================
    PREPARACIÓN DE DATOS
    ===================================================================== */
-const FIXTURES = Object.entries(CALENDAR).map(([j,games])=>({
+const FIXTURES = Object.entries(CALENDAR).map(([j,[date,games]])=>({
   j:+j,
-  games: games.map(([home,away,d,t,hg,ag])=>({
-    home, away, hg, ag,
-    when: d ? new Date(`${d}T${t||'00:00'}:00`) : null
-  }))
+  games: games.map(([pair,res],k)=>{
+    const [h,a] = pair.split('-'), [hg,ag] = res ? res.split('-').map(Number) : [null,null];
+    return {home:T[h], away:T[a], hg, ag,
+      when:new Date(`${date}T${String(9+k).padStart(2,'0')}:00:00`)};
+  })
 }));
 const ourGame = f => f.games.find(g=>g.home===US||g.away===US);
 
@@ -469,8 +474,7 @@ function renderJornada(){
         </div>
         ${ours?`<div class="minfo"><span>Campo 7 Nº2 · Wilfred Agbonavbare</span></div>`:''}
       </div>`;
-    }).join('')}
-    ${f.games.length===1?'<div class="empty">Resto de partidos de la jornada pendientes de añadir</div>':''}`;
+    }).join('')}`;
 }
 function renderTabla(){
   const t = Object.fromEntries(TEAMS.map(n=>[n,{n,pj:0,g:0,e:0,p:0,gf:0,gc:0}]));
