@@ -172,7 +172,7 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
 
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .sheet-bg.on{display:flex}
-.sheet{width:100%;max-width:520px;background:var(--card);border-radius:22px 22px 0 0;overflow:hidden;padding:0 0 calc(24px + env(safe-area-inset-bottom,0px));animation:up .2s ease-out}
+.sheet{width:100%;min-width:0;max-width:520px;max-height:92vh;overflow-y:auto;background:var(--card);border-radius:22px 22px 0 0;overflow:hidden;padding:0 0 calc(24px + env(safe-area-inset-bottom,0px));animation:up .2s ease-out}
 .sheet-in{padding:16px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sheet .x{float:right;background:var(--card2);border:0;border-radius:50%;width:40px;height:40px;color:var(--cream);cursor:pointer;display:grid;place-items:center}
@@ -200,6 +200,42 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;
   background:#1c1c1f;color:var(--cream);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;font-size:14px;z-index:30;transition:.2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+/* tu respuesta */
+.me-box{display:grid;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px}
+.me-box:has(.me-login){grid-template-columns:1fr auto;align-items:center}
+.me-txt{display:grid;color:var(--cream);font-size:14px}.me-txt span{color:var(--mut);font-size:13px}
+.me-login{padding:0 16px}
+.me-hi{display:flex;justify-content:space-between;align-items:center}
+.who{display:inline-flex;align-items:center;gap:8px;color:var(--cream)}.who .ic{color:var(--gold);font-size:18px}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;font-size:13px;cursor:pointer;padding:6px}
+.me-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.me-btn{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:12px;border:1.5px solid #3a3a3e;background:#141416;color:var(--cream);font:400 22px var(--hd);letter-spacing:.05em;cursor:pointer}
+.me-btn .ic{font-size:20px;stroke-width:2.4}
+.me-btn.yes[aria-pressed=true]{background:var(--goldgrad);border-color:var(--gold);color:#000}
+.me-btn.no[aria-pressed=true]{background:var(--red-deep);border-color:var(--red-deep);color:var(--cream)}
+.me-btn:disabled{opacity:.4;cursor:not-allowed}
+.me-note{font-size:12.5px;color:var(--mut)}
+.prow.mine{background:rgba(214,178,106,.06);border-radius:8px}
+.prow.mine .name{color:var(--gold)}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--mut);white-space:nowrap}
+.st .ic{font-size:15px;stroke-width:2.6}
+.st.si{color:var(--gold)}.st.no{color:var(--red)}.st.pend{font-weight:500}
+/* entrar con PIN */
+.who-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:38vh;overflow:auto;margin-bottom:14px}
+.who-btn{min-width:0;display:flex;align-items:center;gap:8px;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--cream);font-weight:600;font-size:14px;cursor:pointer;min-height:44px}
+.who-btn b{font:400 18px var(--hd);color:var(--gold-lo);min-width:20px}
+.who-btn[aria-selected=true]{border-color:var(--gold);background:rgba(214,178,106,.12)}
+.who-btn[aria-selected=true] b{color:var(--gold)}
+.pinform{display:grid;gap:8px}
+.pinform input{width:100%;min-width:0;font:400 32px var(--hd);letter-spacing:.4em;text-align:center;background:#0c0c0d;border:1.5px solid var(--line);border-radius:12px;color:var(--cream);padding:8px;min-height:54px}
+.pinform input:focus{outline:none;border-color:var(--gold)}
+.pinform input:disabled{opacity:.4}
+.pin-err{color:var(--red);font-size:13px;min-height:1em}
+.pinform .act:disabled{opacity:.45}
+/* admin */
+.adm-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.adm-pin{width:80px;font:400 20px var(--hd);letter-spacing:.15em;text-align:center;background:#0c0c0d;border:1px solid var(--line);border-radius:8px;color:var(--cream);padding:6px}
+.adm-st{width:70px;font-size:12px;color:var(--gold);text-align:right}.adm-st.bad{color:var(--red)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -230,6 +266,7 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
   </section>
 
   <section class="view" id="v-plantilla" hidden></section>
+  <section class="view" id="v-admin" hidden></section>
 </div>
 
 <nav class="nav" aria-label="Secciones">
@@ -349,75 +386,128 @@ const store = {
 };
 
 /* =====================================================================
-   CONVOCATORIA COMPARTIDA
-   Con Firebase configurado (firebase-config.js) los votos se guardan en
-   la nube y todo el equipo ve lo mismo en directo. Sin configurar, se
-   guardan solo en este móvil.
+   JUGADORES: identificador de cada uno (se saca del nombre)
+   ===================================================================== */
+const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+PLAYERS.forEach(p=>{ if(!p.id) p.id = slug(p.name); });
+const byId = id => PLAYERS.find(p=>p.id===id);
+const EMAIL_DOMAIN = 'jugadores.tinderdemilan.app';   // no se envían correos: solo sirve de "usuario"
+const emailOf = id => `${id}@${EMAIL_DOMAIN}`;
+const pwdOf = pin => `tdm-${pin}`;                    // Firebase pide contraseñas de 6+ caracteres
+const demoPin = p => String(p.n).padStart(3,'0');     // modo prueba (sin Firebase): PIN = dorsal con 3 cifras
+
+/* =====================================================================
+   FIREBASE (base de datos + cuentas de jugador)
+   Con firebase-config.js relleno: votos en la nube, en directo, y cada
+   jugador entra con su PIN. Sin rellenar: modo prueba en este móvil.
    ===================================================================== */
 const FB_VERSION = '10.12.2';
-const CONV = {
+const FB_BASE = `https://www.gstatic.com/firebasejs/${FB_VERSION}`;
+const FB = {
   mode: (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) ? 'connecting' : 'local',
-  votes: {}, jornada: null, busy: false, fb: null, unsub: null,
-
+  app:null, fs:null, au:null, db:null, auth:null, appMod:null,
   async init(){
     if(this.mode==='local') return;
     try{
-      const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}`;
-      const [{initializeApp}, fs] = await Promise.all([
-        import(`${base}/firebase-app.js`), import(`${base}/firebase-firestore.js`)]);
-      this.fb = {...fs, db: fs.getFirestore(initializeApp(window.FIREBASE_CONFIG))};
+      const [appMod, fs, au] = await Promise.all([
+        import(`${FB_BASE}/firebase-app.js`), import(`${FB_BASE}/firebase-firestore.js`), import(`${FB_BASE}/firebase-auth.js`)]);
+      this.appMod=appMod; this.fs=fs; this.au=au;
+      this.app = appMod.initializeApp(window.FIREBASE_CONFIG);
+      this.db = fs.getFirestore(this.app);
+      this.auth = au.getAuth(this.app);
+      if(window.FIREBASE_EMULATOR){   // solo para pruebas en local
+        fs.connectFirestoreEmulator(this.db, '127.0.0.1', 8085);
+        au.connectAuthEmulator(this.auth, 'http://127.0.0.1:9099', {disableWarnings:true});
+      }
       this.mode = 'online';
-    }catch(e){ console.error(e); this.mode = 'error'; }
-    const j = this.jornada; this.jornada = null;
-    if(j) this.watch(j);
-  },
+    }catch(e){ console.error(e); this.mode='error'; }
+  }
+};
 
-  // Empieza a escuchar los votos de la jornada j (solo una a la vez)
-  watch(j){
-    if(this.jornada===j) return;
-    this.jornada = j;
-    if(this.unsub){ this.unsub(); this.unsub=null; }
-    if(this.mode==='online'){
-      const {doc, onSnapshot, db} = this.fb;
-      this.unsub = onSnapshot(doc(db,'convocatorias','J'+j), snap=>{
-        const d = snap.data() || {};
-        this.votes = {};
-        (d.no||[]).forEach(n=>this.votes[n]='no');
-        (d.si||[]).forEach(n=>this.votes[n]='si');
-        renderInicio();
-      }, err=>{ console.error(err); this.mode='error'; renderInicio(); });
-    } else if(this.mode==='local'){
-      this.votes = store.get('tdm-conv-J'+j, {});
+/* ---------- Sesión: quién soy ---------- */
+const AUTH = {
+  me: null,            // id del jugador que ha entrado
+  ready: false,
+  async init(){
+    if(FB.mode==='online'){
+      await new Promise(res=>FB.au.onAuthStateChanged(FB.auth, u=>{
+        const id = u && u.email ? u.email.split('@')[0] : null;
+        this.me = byId(id) ? id : null;
+        this.ready = true; res(); renderInicio();
+      }));
     } else {
-      this.votes = {};
+      const id = store.get('tdm-me', null);
+      this.me = byId(id) ? id : null; this.ready = true;
     }
   },
+  // Devuelve 'ok' | 'bad' (PIN incorrecto) | 'many' (demasiados intentos) | 'error'
+  async login(id, pin){
+    if(FB.mode==='online'){
+      try{ await FB.au.signInWithEmailAndPassword(FB.auth, emailOf(id), pwdOf(pin)); return 'ok'; }
+      catch(e){
+        console.warn(e.code);
+        if(e.code==='auth/too-many-requests') return 'many';
+        if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials'].includes(e.code)) return 'bad';
+        return 'error';
+      }
+    }
+    if(FB.mode!=='local') return 'error';
+    const p = byId(id);
+    if(!p || pin!==demoPin(p)) return 'bad';
+    this.me = id; store.set('tdm-me', id); return 'ok';
+  },
+  async logout(){
+    if(FB.mode==='online') await FB.au.signOut(FB.auth);
+    this.me = null; store.set('tdm-me', null);
+  }
+};
 
-  // Marca/desmarca el voto v ('si'|'no') del dorsal n. Devuelve 'ok' | 'full' | 'error'
-  async toggle(n, v){
-    if(this.mode==='online'){
-      const {doc, runTransaction, serverTimestamp, db} = this.fb;
-      const ref = doc(db,'convocatorias','J'+this.jornada);
+/* ---------- Convocatoria: votos de la jornada ---------- */
+const CONV = {
+  votes: {}, jornada: null, busy: false, unsub: null,
+  // Empieza a escuchar los votos de la jornada j (solo una a la vez)
+  watch(j, force){
+    if(this.jornada===j && !force) return;
+    this.jornada = j;
+    if(this.unsub){ this.unsub(); this.unsub=null; }
+    if(FB.mode==='online'){
+      const {doc, onSnapshot} = FB.fs;
+      this.unsub = onSnapshot(doc(FB.db,'convocatorias','J'+j), snap=>{
+        const d = snap.data() || {};
+        this.votes = {};
+        (d.no||[]).forEach(id=>this.votes[id]='no');
+        (d.si||[]).forEach(id=>this.votes[id]='si');
+        renderInicio();
+      }, err=>{ console.error(err); FB.mode='error'; renderInicio(); });
+    } else if(FB.mode==='local'){
+      this.votes = store.get('tdm-conv2-J'+j, {});
+    } else this.votes = {};
+  },
+  // Pone MI respuesta: v = 'si' | 'no' (si ya estaba, la quita). Devuelve 'ok' | 'full' | 'login' | 'error'
+  async set(v){
+    const me = AUTH.me; if(!me) return 'login';
+    if(FB.mode==='online'){
+      const {doc, runTransaction, serverTimestamp} = FB.fs;
+      const ref = doc(FB.db,'convocatorias','J'+this.jornada);
       try{
-        return await runTransaction(db, async tx=>{
+        return await runTransaction(FB.db, async tx=>{
           const snap = await tx.get(ref);
           const d = snap.exists() ? snap.data() : {};
-          let si = (d.si||[]).filter(x=>x!==n), no = (d.no||[]).filter(x=>x!==n);
-          const turnOn = !(v==='si' ? (d.si||[]).includes(n) : (d.no||[]).includes(n));
-          if(turnOn){
-            if(v==='si'){ if(si.length>=MAX_CONV) return 'full'; si.push(n); }
-            else no.push(n);
+          const had = (d.si||[]).includes(me) ? 'si' : (d.no||[]).includes(me) ? 'no' : null;
+          const si = (d.si||[]).filter(x=>x!==me), no = (d.no||[]).filter(x=>x!==me);
+          if(had!==v){
+            if(v==='si'){ if(si.length>=MAX_CONV) return 'full'; si.push(me); } else no.push(me);
           }
           tx.set(ref, {si, no, actualizado: serverTimestamp()});
           return 'ok';
         });
       }catch(e){ console.error(e); return 'error'; }
     }
-    // modo local
-    const key='tdm-conv-J'+this.jornada, cur=store.get(key,{});
-    const turnOn = cur[n]!==v;
-    if(turnOn && v==='si' && PLAYERS.filter(p=>cur[p.n]==='si').length>=MAX_CONV) return 'full';
-    cur[n] = turnOn ? v : undefined;
+    if(FB.mode!=='local') return 'error';
+    const key='tdm-conv2-J'+this.jornada, cur=store.get(key,{});
+    const turnOn = cur[me]!==v;
+    if(turnOn && v==='si' && PLAYERS.filter(p=>cur[p.id]==='si').length>=MAX_CONV) return 'full';
+    cur[me] = turnOn ? v : undefined;
     store.set(key,cur); this.votes = cur;
     return 'ok';
   }
@@ -468,6 +558,7 @@ const I = {
   yes:'<svg class="ic" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   no:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   x:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  user:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
 };
 
 /* =====================================================================
@@ -515,9 +606,11 @@ function renderInicio(){
   const isOpen = demoOpen || (dated && now>=opens && now<m.when);
   CONV.watch(m.j);
   const votes = CONV.votes;
-  const canVote = isOpen && !CONV.busy && CONV.mode!=='connecting' && CONV.mode!=='error';
-  const yes = PLAYERS.filter(p=>votes[p.n]==='si').length;
-  const no  = PLAYERS.filter(p=>votes[p.n]==='no').length;
+  const ready = FB.mode==='local' || FB.mode==='online';
+  const me = AUTH.me ? byId(AUTH.me) : null, mine = me ? votes[me.id] : null;
+  const canVote = isOpen && ready && !CONV.busy && !!me;
+  const yes = PLAYERS.filter(p=>votes[p.id]==='si').length;
+  const no  = PLAYERS.filter(p=>votes[p.id]==='no').length;
   const tot = PLAYERS.length;
   const full = yes >= MAX_CONV;
 
@@ -553,10 +646,22 @@ function renderInicio(){
     ${isOpen
       ? (full
           ? `<div class="notice">Convocatoria <b>completa</b>: ya hay ${MAX_CONV} jugadores. Si alguien se borra, se libera una plaza.</div>`
-          : `<div class="notice ok">Marca <b>✓</b> si puedes ir contra <b>${esc(rival)}</b> o <b>✕</b> si no puedes. Máximo <b>${MAX_CONV} jugadores</b>.</div>`)
+          : `<div class="notice ok">Di si puedes ir contra <b>${esc(rival)}</b>. Máximo <b>${MAX_CONV} jugadores</b>.</div>`)
       : `<div class="notice">${dated
           ? `Se abre el <b>${fmtLong(opens)} a las 9:00</b>.`
           : `Se abrirá el miércoles a las 9:00 cuando se confirme la fecha.`}</div>`}
+    <div class="me-box">
+      ${!ready ? `<div class="me-txt">Conectando…</div>`
+       : !me ? `<div class="me-txt"><b>¿Vas a ir?</b><span>Entra con tu PIN para apuntarte</span></div>
+                <button class="act solid me-login" id="login">${I.user}Entrar</button>`
+       : `<div class="me-hi"><span class="who">${I.user}<b>${esc(me.name)}</b></span><button class="link" id="logout">Salir</button></div>
+          <div class="me-acts">
+            <button class="me-btn yes" data-v="si" aria-pressed="${mine==='si'}" ${canVote && (mine==='si'||!full)?'':'disabled'}>${I.yes}Voy</button>
+            <button class="me-btn no" data-v="no" aria-pressed="${mine==='no'}" ${canVote?'':'disabled'}>${I.no}No puedo</button>
+          </div>
+          ${isOpen && full && mine!=='si' ? `<div class="me-note">No quedan plazas. Si alguien se borra, podrás apuntarte.</div>`:''}
+          ${!isOpen ? `<div class="me-note">Podrás responder cuando se abra la convocatoria.</div>`:''}`}
+    </div>
     <div class="slots"><b class="gold-txt">${yes}/${MAX_CONV}</b><span>plazas ocupadas</span></div>
     <div class="bar" role="img" aria-label="${yes} de ${MAX_CONV} plazas ocupadas">
       <i class="y" style="width:${Math.min(yes,MAX_CONV)/MAX_CONV*100}%"></i>
@@ -566,31 +671,31 @@ function renderInicio(){
       <span class="n"><b>${no}</b>no pueden</span>
       <span class="p"><b>${tot-yes-no}</b>sin responder</span>
     </div>
-    ${PLAYERS.slice().sort((a,b)=>a.n-b.n).map(p=>`
-      <div class="prow">
+    ${PLAYERS.slice().sort((a,b)=>({si:0,no:1}[votes[a.id]]??2)-({si:0,no:1}[votes[b.id]]??2)||a.n-b.n).map(p=>{
+      const v=votes[p.id];
+      return `<div class="prow ${me&&p.id===me.id?'mine':''}">
         <span class="num">${p.n}</span>
         <span class="name">${esc(p.name)}</span>
-        <span class="vote">
-          <button class="yes" data-p="${p.n}" data-v="si" aria-label="${esc(p.name)} puede" aria-pressed="${votes[p.n]==='si'}" ${canVote && (votes[p.n]==='si' || !full)?'':'disabled'}>${I.yes}</button>
-          <button class="no"  data-p="${p.n}" data-v="no" aria-label="${esc(p.name)} no puede" aria-pressed="${votes[p.n]==='no'}" ${canVote?'':'disabled'}>${I.no}</button>
-        </span>
-      </div>`).join('')}
-    <div class="sync ${CONV.mode}">${{
+        <span class="st ${v||'pend'}">${v==='si'?I.yes+'Va':v==='no'?I.no+'No puede':'Sin responder'}</span>
+      </div>`}).join('')}
+    <div class="sync ${FB.mode}">${{
         online:'En directo: todo el equipo ve la misma convocatoria',
         connecting:'Conectando con la base de datos…',
         error:'Sin conexión con la base de datos. Prueba a recargar.',
-        local:'Base de datos sin conectar: los votos solo se guardan en este móvil'}[CONV.mode]}</div>
-    <button class="demo" id="demo">${demoOpen?'Volver al horario real':'Prototipo: simular convocatoria abierta'}</button>
+        local:'Modo prueba (base de datos sin conectar): tu PIN es tu dorsal con 3 cifras, p. ej. 007'}[FB.mode]}</div>
+    ${FB.mode==='local' || /[?&]prueba/.test(location.search) ? `<button class="demo" id="demo">${demoOpen?'Volver al horario real':'Prueba: simular convocatoria abierta'}</button>`:''}
   </section>`;
 
-  el.querySelectorAll('.vote button').forEach(b=>b.onclick=async()=>{
+  el.querySelectorAll('.me-btn').forEach(b=>b.onclick=async()=>{
     CONV.busy = true; renderInicio();
-    const r = await CONV.toggle(+b.dataset.p, b.dataset.v);
+    const r = await CONV.set(b.dataset.v);
     CONV.busy = false; renderInicio();
     if(r==='full') toast(`Convocatoria completa: ya hay ${MAX_CONV} jugadores`);
     if(r==='error') toast('No se ha podido guardar. Revisa la conexión.');
   });
-  $('#demo').onclick=()=>{demoOpen=!demoOpen;renderInicio()};
+  if($('#login')) $('#login').onclick=openLogin;
+  if($('#logout')) $('#logout').onclick=async()=>{await AUTH.logout(); renderInicio();};
+  if($('#demo')) $('#demo').onclick=()=>{demoOpen=!demoOpen;renderInicio()};
 
   const clock = $('#clock');
   if(!dated){ clock.innerHTML='<span class="m">Fecha pendiente de la federación</span>'; return; }
@@ -706,6 +811,91 @@ function closePlayer(){$('#sheet').classList.remove('on')}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closePlayer()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlayer()});
 
+
+/* =====================================================================
+   ENTRAR CON PIN
+   ===================================================================== */
+let loginSel = null;
+function openLogin(){
+  loginSel = null;
+  $('#sheet-body').innerHTML = `
+    <div class="cuff" aria-hidden="true"></div>
+    <div class="sheet-in">
+      <button class="x" id="close" aria-label="Cerrar">${I.x}</button>
+      ${title('¿Quién eres?')}
+      <p class="m" style="margin:8px 0 12px">Elige tu nombre y pon tu PIN.</p>
+      <div class="who-grid" role="listbox" aria-label="Jugadores">
+        ${PLAYERS.slice().sort((a,b)=>a.n-b.n).map(p=>`<button class="who-btn" role="option" aria-selected="false" data-id="${p.id}"><b>${p.n}</b>${esc(p.name)}</button>`).join('')}
+      </div>
+      <form id="pinform" class="pinform" autocomplete="on">
+        <label for="pin" class="m">PIN</label>
+        <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="••••" disabled>
+        <div class="pin-err" id="pinerr" role="alert"></div>
+        <button class="act solid" type="submit" id="pinok" disabled>Entrar</button>
+      </form>
+    </div>`;
+  $('#sheet').classList.add('on');
+  $('#close').onclick=closePlayer;
+  document.querySelectorAll('.who-btn').forEach(b=>b.onclick=()=>{
+    loginSel=b.dataset.id;
+    document.querySelectorAll('.who-btn').forEach(x=>x.setAttribute('aria-selected',x===b));
+    $('#pin').disabled=false; $('#pinok').disabled=false; $('#pinerr').textContent=''; $('#pin').value=''; $('#pin').focus();
+  });
+  $('#pinform').onsubmit=async e=>{
+    e.preventDefault();
+    const pin=$('#pin').value.trim();
+    if(!loginSel || !/^[0-9]{3,6}$/.test(pin)){ $('#pinerr').textContent='El PIN son de 3 a 6 números.'; return; }
+    $('#pinok').disabled=true; $('#pinok').textContent='Entrando…';
+    const r = await AUTH.login(loginSel, pin);
+    if(r==='ok'){ closePlayer(); renderInicio(); toast(`Hola, ${byId(loginSel).name}`); return; }
+    $('#pinok').disabled=false; $('#pinok').textContent='Entrar';
+    $('#pinerr').textContent = r==='bad' ? 'PIN incorrecto.' : r==='many' ? 'Demasiados intentos. Espera un rato.' : 'No se ha podido entrar. Revisa la conexión.';
+  };
+}
+
+/* =====================================================================
+   ADMINISTRACIÓN (abrir la web con #admin al final de la dirección)
+   Crea la cuenta de cada jugador con su PIN.
+   ===================================================================== */
+function renderAdmin(){
+  const v = $('#v-admin');
+  if(FB.mode!=='online'){
+    v.innerHTML = `<div class="card">${title('Administración')}<p class="m" style="margin-top:10px">${FB.mode==='connecting'?'Conectando…':'Primero hay que conectar Firebase (rellenar firebase-config.js).'}</p></div>`;
+    return;
+  }
+  v.innerHTML = `<div class="card">
+    ${title('PINs de jugadores')}
+    <p class="m" style="margin:10px 0">Pon un PIN (3 a 6 números) a cada jugador y pulsa <b>Crear cuentas</b>.
+      Los que ya tienen cuenta no se tocan: para cambiar un PIN, borra al jugador en Firebase → Authentication y vuelve a crearlo aquí.</p>
+    <div class="adm-acts"><button class="act" id="adm-rand">Rellenar PINs al azar</button><button class="act" id="adm-copy">Copiar lista</button></div>
+    ${PLAYERS.slice().sort((a,b)=>a.n-b.n).map(p=>`<div class="prow">
+      <span class="num">${p.n}</span><span class="name">${esc(p.name)}</span>
+      <input class="adm-pin" data-id="${p.id}" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="PIN" aria-label="PIN de ${esc(p.name)}">
+      <span class="adm-st" id="st-${p.id}"></span></div>`).join('')}
+    <button class="act solid" id="adm-go" style="width:100%;margin-top:14px">Crear cuentas</button>
+  </div>`;
+  $('#adm-rand').onclick=()=>document.querySelectorAll('.adm-pin').forEach(i=>{ if(!i.value) i.value=String(Math.floor(1000+Math.random()*9000)); });
+  $('#adm-copy').onclick=async()=>{
+    const txt=[...document.querySelectorAll('.adm-pin')].filter(i=>i.value).map(i=>`${byId(i.dataset.id).name}: ${i.value}`).join('\n');
+    try{ await navigator.clipboard.writeText(txt); toast('Lista copiada'); }catch{ toast('No se ha podido copiar'); }
+  };
+  $('#adm-go').onclick=async()=>{
+    // App secundaria para crear cuentas sin cerrar la sesión de la principal
+    const app2 = FB.appMod.getApps().find(a=>a.name==='admin') || FB.appMod.initializeApp(window.FIREBASE_CONFIG,'admin');
+    const auth2 = FB.au.getAuth(app2);
+    if(window.FIREBASE_EMULATOR && !auth2.emulatorConfig) FB.au.connectAuthEmulator(auth2, 'http://127.0.0.1:9099', {disableWarnings:true});
+    for(const i of document.querySelectorAll('.adm-pin')){
+      const st=$('#st-'+i.dataset.id), pin=i.value.trim();
+      if(!pin){ st.textContent=''; continue; }
+      if(!/^[0-9]{3,6}$/.test(pin)){ st.textContent='PIN no válido'; st.className='adm-st bad'; continue; }
+      st.textContent='…'; st.className='adm-st';
+      try{ await FB.au.createUserWithEmailAndPassword(auth2, emailOf(i.dataset.id), pwdOf(pin)); st.textContent='Creada'; st.className='adm-st ok'; }
+      catch(e){ st.textContent = e.code==='auth/email-already-in-use' ? 'Ya existía' : 'Error'; st.className='adm-st '+(e.code==='auth/email-already-in-use'?'':'bad'); console.warn(e.code); }
+    }
+    try{ await FB.au.signOut(auth2); }catch{}
+  };
+}
+
 /* =====================================================================
    NAVEGACIÓN
    ===================================================================== */
@@ -719,7 +909,9 @@ function show(view){
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
 
 renderInicio(); renderJornada(); renderTabla(); renderPlantilla();
-CONV.init().then(renderInicio);
+FB.init().then(()=>AUTH.init()).then(()=>{ if(CONV.jornada) CONV.watch(CONV.jornada, true); renderInicio(); route(); });
+function route(){ if(location.hash==='#admin'){ show('admin'); renderAdmin(); } }
+window.addEventListener('hashchange', route);
 </script>
 </body>
 </html>

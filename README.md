@@ -8,27 +8,41 @@ App del equipo de fútbol 7 **Tinder de Milán** — *Il match perfetto*.
 
 Para cambiar datos (resultados, jugadores, calendario) edita el bloque `DATOS` al principio del `<script>` en `index.html`.
 
-## Convocatoria compartida (Firebase)
+## Convocatoria compartida (Firebase) y PIN de cada jugador
 
-Los votos de la convocatoria se guardan en **Firebase Firestore** (gratis), así todo
-el equipo ve la misma lista en directo. Máximo 12 convocados, controlado también
-por las reglas del servidor.
+Cada jugador entra con **su nombre + su PIN** y solo puede responder por él mismo
+("Voy" / "No puedo"). Los votos se guardan en **Firebase** (gratis) y todo el equipo
+ve la misma lista en directo. Máximo 12 convocados.
 
-Para conectarla (una sola vez, ~5 minutos):
+La seguridad la pone el servidor (`firestore.rules`): hay que haber entrado con PIN,
+estar en la plantilla, y **solo se puede cambiar el voto propio**; nunca más de 12 "sí".
 
-1. Entra en <https://console.firebase.google.com> con una cuenta de Google y pulsa
-   **Crear un proyecto** → nombre `tinder-de-milan` → puedes desactivar Google Analytics.
-2. En el menú de la izquierda: **Compilación → Firestore Database → Crear base de datos**.
-   Ubicación: `europe-southwest1 (Madrid)` → **Iniciar en modo de producción**.
-3. En Firestore, pestaña **Reglas**: borra lo que haya, pega el contenido de
-   [`firestore.rules`](firestore.rules) y pulsa **Publicar**.
-4. Ve a **⚙️ Configuración del proyecto → General → Tus apps** y pulsa el icono
-   web **`</>`**. Ponle de nombre `Tinder de Milán` (sin Firebase Hosting) y pulsa
-   **Registrar app**.
-5. Te enseñará un bloque `firebaseConfig = { apiKey: ..., projectId: ... }`.
-   Copia esos valores en [`firebase-config.js`](firebase-config.js). Esos datos
-   no son secretos, es normal que estén en la web.
+### Conectarla (una sola vez, ~10 minutos)
 
-Cuando está conectada, debajo de la convocatoria aparece un punto verde con
-"En directo: todo el equipo ve la misma convocatoria". Si no, pone que los votos
-solo se guardan en el móvil.
+1. Entra en <https://console.firebase.google.com> y pulsa **Crear un proyecto**
+   → nombre `tinder-de-milan` (Google Analytics se puede desactivar).
+2. **Compilación → Firestore Database → Crear base de datos** → ubicación
+   `europe-southwest1 (Madrid)` → **modo de producción**.
+3. En Firestore, pestaña **Reglas**: pega el contenido de [`firestore.rules`](firestore.rules)
+   y pulsa **Publicar**.
+4. **Compilación → Authentication → Comenzar → Correo electrónico/contraseña → Habilitar → Guardar**.
+   (No se envía ningún correo: es solo la forma de guardar el PIN de cada jugador.)
+5. **⚙️ Configuración del proyecto → General → Tus apps → icono web `</>`** → nombre
+   `Tinder de Milán` → **Registrar app**. Copia los valores de `firebaseConfig` en
+   [`firebase-config.js`](firebase-config.js) (no son secretos).
+6. Abre la web con **`#admin`** al final de la dirección
+   (`https://alexcentlopez2006-coder.github.io/tinder-de-milan/#admin`), pon un PIN a cada
+   jugador (o pulsa *Rellenar PINs al azar*), pulsa **Crear cuentas** y luego **Copiar lista**
+   para pasarle a cada uno el suyo por privado.
+7. Recomendado: en **Authentication → Configuración → Acciones del usuario**, desactiva
+   **Habilitar la creación (registro)** para que nadie pueda crear cuentas nuevas.
+   (Para añadir a un jugador nuevo más adelante, vuelve a activarlo un momento.)
+
+**Cambiar el PIN de alguien:** borra a ese jugador en *Authentication → Users* y vuelve a
+crearlo desde `#admin`.
+
+**Si cambia la plantilla** (nombres en `PLAYERS` de `index.html`), hay que actualizar la lista
+`plantilla()` de `firestore.rules` y volver a publicarla.
+
+Sin Firebase conectado, la app funciona en **modo prueba** (solo en ese móvil): el PIN de
+cada jugador es su dorsal con 3 cifras (p. ej. `007`).

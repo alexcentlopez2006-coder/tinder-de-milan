@@ -5,16 +5,60 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Jugador que ha entrado con su PIN (su "usuario" es id@jugadores.tinderdemilan.app)
+    function me() {
+      return request.auth.token.email.split('@')[0];
+    }
+
+    // Plantilla: solo estos jugadores pueden votar.
+    // (Si cambia la plantilla, hay que actualizar esta lista)
+    function plantilla() {
+      return [
+      'portero-1',
+      'portero-2',
+      'jugador-2',
+      'jugador-3',
+      'jugador-4',
+      'jugador-5',
+      'jugador-6',
+      'jugador-8',
+      'jugador-10',
+      'jugador-14',
+      'jugador-7',
+      'jugador-9',
+      'jugador-11'
+      ];
+    }
+
+    function logueado() {
+      return request.auth != null && request.auth.token.email != null && me() in plantilla();
+    }
+
+    function formaValida(d) {
+      return d.keys().hasOnly(['si', 'no', 'actualizado'])
+        && d.si is list && d.no is list
+        && d.si.size() <= 12                                  // fútbol 7: máximo 12 convocados
+        && d.si.toSet().intersection(d.no.toSet()).size() == 0;
+    }
+
+    // Entre lo que había y lo nuevo, solo puede cambiar MI voto
+    function soloMiVoto(antes, despues) {
+      return despues.si.toSet().difference(antes.si.toSet()).hasOnly([me()])
+        && antes.si.toSet().difference(despues.si.toSet()).hasOnly([me()])
+        && despues.no.toSet().difference(antes.no.toSet()).hasOnly([me()])
+        && antes.no.toSet().difference(despues.no.toSet()).hasOnly([me()]);
+    }
+
     // Una ficha por jornada: convocatorias/J7, convocatorias/J8...
-    //   si: [dorsales que van]   no: [dorsales que no pueden]
+    //   si: [jugadores que van]   no: [jugadores que no pueden]
     match /convocatorias/{jornada} {
       allow read: if true;
-      allow create, update: if jornada.matches('J[0-9]{1,2}')
-        && request.resource.data.keys().hasOnly(['si', 'no', 'actualizado'])
-        && request.resource.data.si is list
-        && request.resource.data.no is list
-        && request.resource.data.si.size() <= 12     // fútbol 7: máximo 12 convocados
-        && request.resource.data.no.size() <= 40;
+      allow create: if logueado() && jornada.matches('J[0-9]{1,2}')
+        && formaValida(request.resource.data)
+        && request.resource.data.si.toSet().union(request.resource.data.no.toSet()).hasOnly([me()]);
+      allow update: if logueado()
+        && formaValida(request.resource.data)
+        && soloMiVoto(resource.data, request.resource.data);
       allow delete: if false;
     }
 
