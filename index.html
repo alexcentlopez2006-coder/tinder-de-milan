@@ -201,7 +201,7 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
   background:#1c1c1f;color:var(--cream);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;font-size:14px;z-index:30;transition:.2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 /* tu respuesta */
-.me-box{display:grid;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px}
+.me-box{margin-bottom:4px}
 .me-box:has(.me-login){grid-template-columns:1fr auto;align-items:center}
 .me-txt{display:grid;color:var(--cream);font-size:14px}.me-txt span{color:var(--mut);font-size:13px}
 .me-login{padding:0 16px}
@@ -220,6 +220,31 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
 .st{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--mut);white-space:nowrap}
 .st .ic{font-size:15px;stroke-width:2.6}
 .st.si{color:var(--gold)}.st.no{color:var(--red)}.st.pend{font-weight:500}
+/* botón me apunto + lista de convocados */
+.me-box{display:grid;gap:10px}
+.join{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:14px;border:1px solid var(--gold-lo);background:var(--goldgrad);color:#000;font:400 28px var(--hd);letter-spacing:.06em;cursor:pointer;box-shadow:0 6px 18px rgba(214,178,106,.18)}
+.join .ic{font-size:24px;stroke-width:2.6}
+.join:disabled{background:#2a2a2d;color:var(--mut);border-color:var(--line);box-shadow:none;cursor:not-allowed}
+.leave{width:100%;min-height:44px;border-radius:12px;border:1.5px solid #3a3a3e;background:none;color:var(--cream);font:700 14px var(--bd);cursor:pointer}
+.leave:disabled{opacity:.4;cursor:not-allowed}
+.joined{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:rgba(214,178,106,.10);border:1px solid var(--gold)}
+.joined > .ic{font-size:30px;color:#000;background:var(--goldgrad);border-radius:50%;padding:6px;width:42px;height:42px;stroke-width:2.6}
+.joined b{display:block;font:400 24px var(--hd);letter-spacing:.04em;color:var(--gold)}
+.joined span{font-size:13px;color:var(--mut)}
+.me-hi .who{font-size:13px;color:var(--mut)}.me-hi .who .ic{font-size:15px}
+.conv-list-head{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 6px}
+.conv-list-head span{font:800 11px var(--bd);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.conv-list-head b{font:400 28px var(--hd);line-height:1}
+.slots-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.slot{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--cream);font-weight:600}
+.slot .pos{width:18px;font:400 16px var(--hd);color:var(--mut)}
+.slot .dor{min-width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:#0c0c0d;border:1px solid var(--gold-lo);font:400 16px var(--hd);color:var(--gold)}
+.slot .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot > .ic{color:var(--gold);font-size:17px;stroke-width:2.6}
+.slot.mine{border-color:var(--gold);background:rgba(214,178,106,.10)}.slot.mine .name{color:var(--gold)}
+.slot.free{background:none;border:1px dashed #333337;color:#5c5a56;font-weight:500;font-style:italic;padding:5px 12px;font-size:13px}
+.login-link{display:inline-flex;align-items:center;gap:6px;justify-self:center}
+.nolist{margin-top:12px;font-size:13px;color:var(--mut)}.nolist b{color:var(--red)}
 /* entrar con PIN */
 .who-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:38vh;overflow:auto;margin-bottom:14px}
 .who-btn{min-width:0;display:flex;align-items:center;gap:8px;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--cream);font-weight:600;font-size:14px;cursor:pointer;min-height:44px}
@@ -474,17 +499,24 @@ const CONV = {
       const {doc, onSnapshot} = FB.fs;
       this.unsub = onSnapshot(doc(FB.db,'convocatorias','J'+j), snap=>{
         const d = snap.data() || {};
-        this.votes = {};
-        (d.no||[]).forEach(id=>this.votes[id]='no');
-        (d.si||[]).forEach(id=>this.votes[id]='si');
+        this.load(d.si||[], d.no||[]);
         renderInicio();
       }, err=>{ console.error(err); FB.mode='error'; renderInicio(); });
     } else if(FB.mode==='local'){
-      this.votes = store.get('tdm-conv2-J'+j, {});
-    } else this.votes = {};
+      const d = store.get('tdm-conv3-J'+j, {});
+      this.load(d.si||[], d.no||[]);
+    } else this.load([],[]);
   },
-  // Pone MI respuesta: v = 'si' | 'no' (si ya estaba, la quita). Devuelve 'ok' | 'full' | 'login' | 'error'
+  // si = apuntados en orden de llegada; no = los que no pueden
+  si: [], no: [],
+  load(si, no){
+    this.si = si.filter(byId); this.no = no.filter(byId);
+    this.votes = {};
+    this.no.forEach(id=>this.votes[id]='no'); this.si.forEach(id=>this.votes[id]='si');
+  },
+  // Pone MI respuesta: v = 'si' (me apunto) | 'no' (no puedo) | null (me quito). Devuelve 'ok' | 'full' | 'login' | 'error'
   async set(v){
+    v = v || null;
     const me = AUTH.me; if(!me) return 'login';
     if(FB.mode==='online'){
       const {doc, runTransaction, serverTimestamp} = FB.fs;
@@ -494,21 +526,23 @@ const CONV = {
           const snap = await tx.get(ref);
           const d = snap.exists() ? snap.data() : {};
           const had = (d.si||[]).includes(me) ? 'si' : (d.no||[]).includes(me) ? 'no' : null;
+          if(had===v) return 'ok';                       // ya estaba así: no se mueve de su sitio
           const si = (d.si||[]).filter(x=>x!==me), no = (d.no||[]).filter(x=>x!==me);
-          if(had!==v){
-            if(v==='si'){ if(si.length>=MAX_CONV) return 'full'; si.push(me); } else no.push(me);
-          }
+          if(v==='si'){ if(si.length>=MAX_CONV) return 'full'; si.push(me); }
+          if(v==='no') no.push(me);
           tx.set(ref, {si, no, actualizado: serverTimestamp()});
           return 'ok';
         });
       }catch(e){ console.error(e); return 'error'; }
     }
     if(FB.mode!=='local') return 'error';
-    const key='tdm-conv2-J'+this.jornada, cur=store.get(key,{});
-    const turnOn = cur[me]!==v;
-    if(turnOn && v==='si' && PLAYERS.filter(p=>cur[p.id]==='si').length>=MAX_CONV) return 'full';
-    cur[me] = turnOn ? v : undefined;
-    store.set(key,cur); this.votes = cur;
+    const key='tdm-conv3-J'+this.jornada, d=store.get(key,{});
+    const had = (d.si||[]).includes(me) ? 'si' : (d.no||[]).includes(me) ? 'no' : null;
+    if(had===v) return 'ok';
+    const si=(d.si||[]).filter(x=>x!==me), no=(d.no||[]).filter(x=>x!==me);
+    if(v==='si'){ if(si.length>=MAX_CONV) return 'full'; si.push(me); }
+    if(v==='no') no.push(me);
+    store.set(key,{si,no}); this.load(si,no);
     return 'ok';
   }
 };
@@ -590,6 +624,14 @@ function icsFor(m){
 }
 
 let demoOpen=false, tick=null;
+async function vote(v){
+  CONV.busy = true; renderInicio();
+  const r = await CONV.set(v);
+  CONV.busy = false; renderInicio();
+  if(r==='full') toast(`Convocatoria completa: ya hay ${MAX_CONV} jugadores`);
+  else if(r==='error') toast('No se ha podido guardar. Revisa la conexión.');
+  else if(r==='ok') toast(CONV.votes[AUTH.me]==='si' ? '¡Apuntado! Ya apareces en la convocatoria' : CONV.votes[AUTH.me]==='no' ? 'Anotado: no puedes ir' : 'Te has desapuntado');
+}
 function renderInicio(){
   const m = nextMatch(), el = $('#v-inicio');
   clearInterval(tick);
@@ -652,32 +694,30 @@ function renderInicio(){
           : `Se abrirá el miércoles a las 9:00 cuando se confirme la fecha.`}</div>`}
     <div class="me-box">
       ${!ready ? `<div class="me-txt">Conectando…</div>`
-       : !me ? `<div class="me-txt"><b>¿Vas a ir?</b><span>Entra con tu PIN para apuntarte</span></div>
-                <button class="act solid me-login" id="login">${I.user}Entrar</button>`
-       : `<div class="me-hi"><span class="who">${I.user}<b>${esc(me.name)}</b></span><button class="link" id="logout">Salir</button></div>
-          <div class="me-acts">
-            <button class="me-btn yes" data-v="si" aria-pressed="${mine==='si'}" ${canVote && (mine==='si'||!full)?'':'disabled'}>${I.yes}Voy</button>
-            <button class="me-btn no" data-v="no" aria-pressed="${mine==='no'}" ${canVote?'':'disabled'}>${I.no}No puedo</button>
-          </div>
-          ${isOpen && full && mine!=='si' ? `<div class="me-note">No quedan plazas. Si alguien se borra, podrás apuntarte.</div>`:''}
-          ${!isOpen ? `<div class="me-note">Podrás responder cuando se abra la convocatoria.</div>`:''}`}
+       : !isOpen ? `<button class="join" disabled>${I.lock}Me apunto</button>
+                    <div class="me-note">Podrás apuntarte cuando se abra la convocatoria.</div>`
+       : mine==='si' ? `<div class="joined">${I.yes}<div><b>Estás apuntado</b><span>Apareces en la convocatoria</span></div></div>
+                        <button class="leave" data-v="" ${canVote?'':'disabled'}>Desapuntarme</button>`
+       : `<button class="join" data-v="si" ${(!me || canVote) && !full ? '' : 'disabled'}>${I.yes}Me apunto</button>
+          ${full ? `<div class="me-note">No quedan plazas. Si alguien se borra, podrás apuntarte.</div>`:''}
+          ${mine==='no' ? `<div class="me-note">Has dicho que no puedes ir.</div>`
+                        : `<button class="leave" data-v="no" ${!me || canVote ? '' : 'disabled'}>No puedo ir</button>`}`}
+      ${me ? `<div class="me-hi"><span class="who">${I.user}${esc(me.name)}</span><button class="link" id="logout">No soy yo</button></div>`
+           : ready ? `<button class="link login-link" id="login">${I.user}Entrar con mi PIN</button>` : ''}
     </div>
-    <div class="slots"><b class="gold-txt">${yes}/${MAX_CONV}</b><span>plazas ocupadas</span></div>
+
+    <div class="conv-list-head"><span>Convocados</span><b class="gold-txt">${yes}/${MAX_CONV}</b></div>
     <div class="bar" role="img" aria-label="${yes} de ${MAX_CONV} plazas ocupadas">
       <i class="y" style="width:${Math.min(yes,MAX_CONV)/MAX_CONV*100}%"></i>
     </div>
-    <div class="legend">
-      <span class="y"><b>${yes}</b>van</span>
-      <span class="n"><b>${no}</b>no pueden</span>
-      <span class="p"><b>${tot-yes-no}</b>sin responder</span>
-    </div>
-    ${PLAYERS.slice().sort((a,b)=>({si:0,no:1}[votes[a.id]]??2)-({si:0,no:1}[votes[b.id]]??2)||a.n-b.n).map(p=>{
-      const v=votes[p.id];
-      return `<div class="prow ${me&&p.id===me.id?'mine':''}">
-        <span class="num">${p.n}</span>
-        <span class="name">${esc(p.name)}</span>
-        <span class="st ${v||'pend'}">${v==='si'?I.yes+'Va':v==='no'?I.no+'No puede':'Sin responder'}</span>
-      </div>`}).join('')}
+    <ol class="slots-list">
+      ${Array.from({length:MAX_CONV},(_,i)=>{
+        const p = byId(CONV.si[i]);
+        return p ? `<li class="slot ${me&&p.id===me.id?'mine':''}"><span class="pos">${i+1}</span><span class="dor">${p.n}</span><span class="name">${esc(p.name)}</span>${I.yes}</li>`
+                 : `<li class="slot free"><span class="pos">${i+1}</span><span class="name">Plaza libre</span></li>`;
+      }).join('')}
+    </ol>
+    ${CONV.no.length ? `<div class="nolist"><b>No pueden (${CONV.no.length}):</b> ${CONV.no.map(id=>esc(byId(id).name)).join(', ')}</div>`:''}
     <div class="sync ${FB.mode}">${{
         online:'En directo: todo el equipo ve la misma convocatoria',
         connecting:'Conectando con la base de datos…',
@@ -686,14 +726,11 @@ function renderInicio(){
     ${FB.mode==='local' || /[?&]prueba/.test(location.search) ? `<button class="demo" id="demo">${demoOpen?'Volver al horario real':'Prueba: simular convocatoria abierta'}</button>`:''}
   </section>`;
 
-  el.querySelectorAll('.me-btn').forEach(b=>b.onclick=async()=>{
-    CONV.busy = true; renderInicio();
-    const r = await CONV.set(b.dataset.v);
-    CONV.busy = false; renderInicio();
-    if(r==='full') toast(`Convocatoria completa: ya hay ${MAX_CONV} jugadores`);
-    if(r==='error') toast('No se ha podido guardar. Revisa la conexión.');
+  el.querySelectorAll('.me-box [data-v]').forEach(b=>b.onclick=()=>{
+    // si aún no ha entrado, primero pide quién es y su PIN, y luego apunta
+    if(!AUTH.me) openLogin(()=>vote(b.dataset.v)); else vote(b.dataset.v);
   });
-  if($('#login')) $('#login').onclick=openLogin;
+  if($('#login')) $('#login').onclick=()=>openLogin();
   if($('#logout')) $('#logout').onclick=async()=>{await AUTH.logout(); renderInicio();};
   if($('#demo')) $('#demo').onclick=()=>{demoOpen=!demoOpen;renderInicio()};
 
@@ -816,7 +853,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlayer()});
    ENTRAR CON PIN
    ===================================================================== */
 let loginSel = null;
-function openLogin(){
+function openLogin(after){
   loginSel = null;
   $('#sheet-body').innerHTML = `
     <div class="cuff" aria-hidden="true"></div>
@@ -847,7 +884,9 @@ function openLogin(){
     if(!loginSel || !/^[0-9]{3,6}$/.test(pin)){ $('#pinerr').textContent='El PIN son de 3 a 6 números.'; return; }
     $('#pinok').disabled=true; $('#pinok').textContent='Entrando…';
     const r = await AUTH.login(loginSel, pin);
-    if(r==='ok'){ closePlayer(); renderInicio(); toast(`Hola, ${byId(loginSel).name}`); return; }
+    if(r==='ok'){ closePlayer(); renderInicio();
+      if(typeof after==='function') after(); else toast(`Hola, ${byId(loginSel).name}`);
+      return; }
     $('#pinok').disabled=false; $('#pinok').textContent='Entrar';
     $('#pinerr').textContent = r==='bad' ? 'PIN incorrecto.' : r==='many' ? 'Demasiados intentos. Espera un rato.' : 'No se ha podido entrar. Revisa la conexión.';
   };
