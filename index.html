@@ -126,8 +126,7 @@ th:nth-child(2){text-align:left}
 td{padding:11px 3px;text-align:center;color:var(--red);border-bottom:1px solid #1b1b1b}
 td:nth-child(2){text-align:left;font-weight:700;max-width:150px}
 td.pts{font:400 21px var(--hd)}
-tr.us td{color:var(--gold);background:rgba(212,175,55,.10)}
-tr.us td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+tr.us td{color:var(--gold);background:rgba(212,175,55,.045)}
 .tcard{padding:4px 8px 8px}
 .tnote{font-size:12px;color:var(--mut);margin:10px 4px 0}
 
@@ -158,9 +157,9 @@ tr.us td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 /* ---------- Barra inferior ---------- */
 .nav{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));z-index:10}
 .nav div{display:flex;gap:8px;max-width:520px;margin:0 auto}
-.nav button{flex:1;background:none;border:0;border-radius:12px;color:var(--red);font:700 12px var(--bd);letter-spacing:.05em;display:grid;gap:3px;justify-items:center;padding:7px 0;min-height:58px;cursor:pointer;transition:background .15s,color .15s}
+.nav button{flex:1;background:none;border:0;border-radius:12px;color:var(--red);font:700 12px var(--bd);letter-spacing:.05em;display:grid;gap:3px;justify-items:center;padding:7px 0;min-height:58px;cursor:pointer;transition:color .15s}
 .nav .ic{font-size:25px}
-.nav button[aria-current=page]{background:var(--gold);color:#000}
+.nav button[aria-current=page]{color:var(--gold)}
 [hidden]{display:none!important}
 </style>
 </head>
