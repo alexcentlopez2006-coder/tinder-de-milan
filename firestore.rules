@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Reglas de seguridad de la base de datos del Tinder de Milán.
+// Cópialas en: Consola de Firebase → Firestore Database → Reglas → Publicar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Una ficha por jornada: convocatorias/J7, convocatorias/J8...
+    //   si: [dorsales que van]   no: [dorsales que no pueden]
+    match /convocatorias/{jornada} {
+      allow read: if true;
+      allow create, update: if jornada.matches('J[0-9]{1,2}')
+        && request.resource.data.keys().hasOnly(['si', 'no', 'actualizado'])
+        && request.resource.data.si is list
+        && request.resource.data.no is list
+        && request.resource.data.si.size() <= 12     // fútbol 7: máximo 12 convocados
+        && request.resource.data.no.size() <= 40;
+      allow delete: if false;
+    }
+
+    // Todo lo demás, cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

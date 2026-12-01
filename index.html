@@ -192,6 +192,14 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
 .nav button{flex:1;background:none;border:0;border-radius:12px;color:var(--red);font:700 12px var(--bd);letter-spacing:.05em;display:grid;gap:3px;justify-items:center;padding:5px 0;min-height:54px;cursor:pointer;transition:color .15s}
 .nav .ic{font-size:25px}
 .nav button[aria-current=page]{color:var(--gold)}
+/* estado de la base de datos y avisos */
+.sync{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--mut)}
+.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+.sync.online::before{background:#3ecf6e;box-shadow:0 0 0 3px rgba(62,207,110,.18)}
+.sync.error::before,.sync.local::before{background:var(--red-deep)}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  background:#1c1c1f;color:var(--cream);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;font-size:14px;z-index:30;transition:.2s;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -246,6 +254,7 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
   <div class="sheet" id="sheet-body"></div>
 </div>
 
+<script src="firebase-config.js"></script>
 <script>
 /* =====================================================================
    DATOS — todo lo editable está aquí
@@ -338,6 +347,85 @@ const store = {
   get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 };
+
+/* =====================================================================
+   CONVOCATORIA COMPARTIDA
+   Con Firebase configurado (firebase-config.js) los votos se guardan en
+   la nube y todo el equipo ve lo mismo en directo. Sin configurar, se
+   guardan solo en este móvil.
+   ===================================================================== */
+const FB_VERSION = '10.12.2';
+const CONV = {
+  mode: (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) ? 'connecting' : 'local',
+  votes: {}, jornada: null, busy: false, fb: null, unsub: null,
+
+  async init(){
+    if(this.mode==='local') return;
+    try{
+      const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}`;
+      const [{initializeApp}, fs] = await Promise.all([
+        import(`${base}/firebase-app.js`), import(`${base}/firebase-firestore.js`)]);
+      this.fb = {...fs, db: fs.getFirestore(initializeApp(window.FIREBASE_CONFIG))};
+      this.mode = 'online';
+    }catch(e){ console.error(e); this.mode = 'error'; }
+    const j = this.jornada; this.jornada = null;
+    if(j) this.watch(j);
+  },
+
+  // Empieza a escuchar los votos de la jornada j (solo una a la vez)
+  watch(j){
+    if(this.jornada===j) return;
+    this.jornada = j;
+    if(this.unsub){ this.unsub(); this.unsub=null; }
+    if(this.mode==='online'){
+      const {doc, onSnapshot, db} = this.fb;
+      this.unsub = onSnapshot(doc(db,'convocatorias','J'+j), snap=>{
+        const d = snap.data() || {};
+        this.votes = {};
+        (d.no||[]).forEach(n=>this.votes[n]='no');
+        (d.si||[]).forEach(n=>this.votes[n]='si');
+        renderInicio();
+      }, err=>{ console.error(err); this.mode='error'; renderInicio(); });
+    } else if(this.mode==='local'){
+      this.votes = store.get('tdm-conv-J'+j, {});
+    } else {
+      this.votes = {};
+    }
+  },
+
+  // Marca/desmarca el voto v ('si'|'no') del dorsal n. Devuelve 'ok' | 'full' | 'error'
+  async toggle(n, v){
+    if(this.mode==='online'){
+      const {doc, runTransaction, serverTimestamp, db} = this.fb;
+      const ref = doc(db,'convocatorias','J'+this.jornada);
+      try{
+        return await runTransaction(db, async tx=>{
+          const snap = await tx.get(ref);
+          const d = snap.exists() ? snap.data() : {};
+          let si = (d.si||[]).filter(x=>x!==n), no = (d.no||[]).filter(x=>x!==n);
+          const turnOn = !(v==='si' ? (d.si||[]).includes(n) : (d.no||[]).includes(n));
+          if(turnOn){
+            if(v==='si'){ if(si.length>=MAX_CONV) return 'full'; si.push(n); }
+            else no.push(n);
+          }
+          tx.set(ref, {si, no, actualizado: serverTimestamp()});
+          return 'ok';
+        });
+      }catch(e){ console.error(e); return 'error'; }
+    }
+    // modo local
+    const key='tdm-conv-J'+this.jornada, cur=store.get(key,{});
+    const turnOn = cur[n]!==v;
+    if(turnOn && v==='si' && PLAYERS.filter(p=>cur[p.n]==='si').length>=MAX_CONV) return 'full';
+    cur[n] = turnOn ? v : undefined;
+    store.set(key,cur); this.votes = cur;
+    return 'ok';
+  }
+};
+function toast(msg){
+  let t=$('#toast'); if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.append(t);}
+  t.textContent=msg; t.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('on'),2600);
+}
 /* ---------- Adornos: laurel y brochazo de la camiseta ---------- */
 const LEAF_UP = 'M0 0C3.5-6 8.5-7.4 13.5-7c-2.2 3.6-7 6.6-13.5 7Z';
 const LEAF_DN = 'M0 0c3.5 6 8.5 7.4 13.5 7-2.2-3.6-7-6.6-13.5-7Z';
@@ -425,8 +513,9 @@ function renderInicio(){
   const now = new Date();
   const opens = dated ? openingTime(m.when) : null;
   const isOpen = demoOpen || (dated && now>=opens && now<m.when);
-  const key = 'tdm-conv-J'+m.j;
-  const votes = store.get(key,{});
+  CONV.watch(m.j);
+  const votes = CONV.votes;
+  const canVote = isOpen && !CONV.busy && CONV.mode!=='connecting' && CONV.mode!=='error';
   const yes = PLAYERS.filter(p=>votes[p.n]==='si').length;
   const no  = PLAYERS.filter(p=>votes[p.n]==='no').length;
   const tot = PLAYERS.length;
@@ -482,20 +571,24 @@ function renderInicio(){
         <span class="num">${p.n}</span>
         <span class="name">${esc(p.name)}</span>
         <span class="vote">
-          <button class="yes" data-p="${p.n}" data-v="si" aria-label="${esc(p.name)} puede" aria-pressed="${votes[p.n]==='si'}" ${isOpen && (votes[p.n]==='si' || !full)?'':'disabled'}>${I.yes}</button>
-          <button class="no"  data-p="${p.n}" data-v="no" aria-label="${esc(p.name)} no puede" aria-pressed="${votes[p.n]==='no'}" ${isOpen?'':'disabled'}>${I.no}</button>
+          <button class="yes" data-p="${p.n}" data-v="si" aria-label="${esc(p.name)} puede" aria-pressed="${votes[p.n]==='si'}" ${canVote && (votes[p.n]==='si' || !full)?'':'disabled'}>${I.yes}</button>
+          <button class="no"  data-p="${p.n}" data-v="no" aria-label="${esc(p.name)} no puede" aria-pressed="${votes[p.n]==='no'}" ${canVote?'':'disabled'}>${I.no}</button>
         </span>
       </div>`).join('')}
+    <div class="sync ${CONV.mode}">${{
+        online:'En directo: todo el equipo ve la misma convocatoria',
+        connecting:'Conectando con la base de datos…',
+        error:'Sin conexión con la base de datos. Prueba a recargar.',
+        local:'Base de datos sin conectar: los votos solo se guardan en este móvil'}[CONV.mode]}</div>
     <button class="demo" id="demo">${demoOpen?'Volver al horario real':'Prototipo: simular convocatoria abierta'}</button>
   </section>`;
 
-  el.querySelectorAll('.vote button').forEach(b=>b.onclick=()=>{
-    const v = store.get(key,{});
-    const turnOn = v[b.dataset.p]!==b.dataset.v;
-    const taken = PLAYERS.filter(p=>v[p.n]==='si').length;
-    if(turnOn && b.dataset.v==='si' && taken>=MAX_CONV) return; // no caben más de 12
-    v[b.dataset.p] = turnOn ? b.dataset.v : undefined;
-    store.set(key,v); renderInicio();
+  el.querySelectorAll('.vote button').forEach(b=>b.onclick=async()=>{
+    CONV.busy = true; renderInicio();
+    const r = await CONV.toggle(+b.dataset.p, b.dataset.v);
+    CONV.busy = false; renderInicio();
+    if(r==='full') toast(`Convocatoria completa: ya hay ${MAX_CONV} jugadores`);
+    if(r==='error') toast('No se ha podido guardar. Revisa la conexión.');
   });
   $('#demo').onclick=()=>{demoOpen=!demoOpen;renderInicio()};
 
@@ -626,6 +719,7 @@ function show(view){
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
 
 renderInicio(); renderJornada(); renderTabla(); renderPlantilla();
+CONV.init().then(renderInicio);
 </script>
 </body>
 </html>
