@@ -56,11 +56,14 @@ h1,h2,h3,.hd{font-family:var(--hd);font-weight:400;letter-spacing:.03em;margin:0
 .sprig{width:34px;height:14px;flex:none;color:var(--gold)}
 
 /* ---------- Cabecera ---------- */
-.top{display:flex;align-items:center;gap:12px;padding:4px 0 14px}
-.top img{width:58px;height:auto;flex:none;filter:drop-shadow(0 3px 12px rgba(214,178,106,.28))}
-.brand{font-size:33px;color:var(--red)}
+.top{display:flex;align-items:center;gap:10px;padding:4px 0 14px}
+.top img{width:50px;height:auto;flex:none;filter:drop-shadow(0 3px 12px rgba(214,178,106,.28))}
+.brand{font-size:clamp(24px,7.4vw,32px);color:var(--red);white-space:nowrap}
 .sub{color:var(--mut);font-size:13px;margin-top:2px}
-.motto{margin-left:auto;font:italic 600 11px var(--bd);color:var(--gold);letter-spacing:.06em;text-align:right;line-height:1.2}
+.user-btn{margin-left:auto;flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--gold);background:#0c0c0d;color:var(--gold);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 0 0 3px rgba(214,178,106,.12)}
+.user-btn .ic{font-size:22px}
+.user-btn.in{background:var(--goldgrad);border-color:var(--gold-lo);color:#000;font:400 20px var(--hd);letter-spacing:.02em}
+.motto{flex:none;font:italic 600 10.5px var(--bd);color:var(--gold);letter-spacing:.06em;text-align:right;line-height:1.2}
 .top-cuff{margin:0 -16px 18px}
 
 /* ---------- Próximo partido ---------- */
@@ -245,6 +248,36 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
 .slot.free{background:none;border:1px dashed #333337;color:#5c5a56;font-weight:500;font-style:italic;padding:5px 12px;font-size:13px}
 .login-link{display:inline-flex;align-items:center;gap:6px;justify-self:center}
 .nolist{margin-top:12px;font-size:13px;color:var(--mut)}.nolist b{color:var(--red)}
+/* tarjeta de iniciar sesión */
+.modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.7);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.modal.on{display:flex}
+.modal-card{width:100%;max-width:380px;max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--gold-lo);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+.mc-in{padding:18px 18px 20px;position:relative}
+.mc-in .x{position:absolute;top:12px;right:12px;background:var(--card2);border:0;border-radius:50%;width:36px;height:36px;color:var(--cream);cursor:pointer;display:grid;place-items:center}
+.mc-title{font-size:32px;color:var(--red);text-align:center;margin:4px 0 16px}
+.mc-name{font-size:32px;color:var(--red);text-align:center;margin-top:2px}
+.crown.sm{margin:0 auto;width:100px;height:88px}.crown.sm .big{font-size:44px}
+.mc-lbl{display:block;font:800 11px var(--bd);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:4px 0 6px}
+.pick{width:100%;display:flex;align-items:center;gap:10px;min-height:50px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:#0c0c0d;color:var(--cream);font:600 16px var(--bd);cursor:pointer;text-align:left}
+.pick.open,.pick:focus-visible{border-color:var(--gold)}
+.pick .ph{color:var(--mut);font-weight:500}
+.pick .chev{margin-left:auto;color:var(--gold);transition:transform .15s}.pick.open .chev{transform:rotate(180deg)}
+.dor{min-width:30px;height:28px;padding:0 4px;border-radius:7px;display:grid;place-items:center;background:var(--card2);border:1px solid var(--gold-lo);font:400 18px var(--hd);color:var(--gold)}
+.pick-list{margin-top:6px;border:1px solid var(--line);border-radius:12px;max-height:46vh;overflow:auto;background:#0c0c0d}
+.pick-opt{width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-bottom:1px solid #1f1f22;background:none;color:var(--cream);cursor:pointer;text-align:left;min-height:46px}
+.pick-opt:last-child{border-bottom:0}
+.pick-opt .nm{font-weight:700;flex:1}.pick-opt .ps{font-size:11px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+.pick-opt[aria-selected=true],.pick-opt:hover{background:rgba(214,178,106,.10)}
+.codeform{display:grid;gap:8px;margin-top:14px}
+.codeform input{width:100%;min-width:0;font:400 30px var(--hd);letter-spacing:.4em;text-align:center;background:#0c0c0d;border:1.5px solid var(--line);border-radius:12px;color:var(--cream);padding:8px;min-height:54px}
+.codeform input::placeholder{letter-spacing:.1em;font-size:18px;color:#55534f}
+.codeform input:focus{outline:none;border-color:var(--gold)}
+.codeform input:disabled{opacity:.4}
+.codeform .act:disabled{opacity:.45}
+.mc-hint{font-size:13px;color:var(--cream);background:rgba(214,178,106,.08);border-left:3px solid var(--gold);padding:8px 10px;border-radius:0 8px 8px 0}
+.mc-hint b{color:var(--gold)}
+.mc-foot{font-size:12px;color:var(--mut);text-align:center}
 /* entrar con PIN */
 .who-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:38vh;overflow:auto;margin-bottom:14px}
 .who-btn{min-width:0;display:flex;align-items:center;gap:8px;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--cream);font-weight:600;font-size:14px;cursor:pointer;min-height:44px}
@@ -272,6 +305,7 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
       <h1 class="brand">Tinder de <span class="gold-txt">Milán</span></h1>
       <div class="sub">Fútbol 7 · Temporada 26/27</div>
     </div>
+    <button class="user-btn" id="userbtn" aria-label="Iniciar sesión"></button>
     <div class="motto">Il match<br>perfetto</div>
   </header>
   <div class="cuff top-cuff" aria-hidden="true"></div>
@@ -291,7 +325,6 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
   </section>
 
   <section class="view" id="v-plantilla" hidden></section>
-  <section class="view" id="v-admin" hidden></section>
 </div>
 
 <nav class="nav" aria-label="Secciones">
@@ -311,6 +344,8 @@ tr.us td{color:var(--gold);background:rgba(214,178,106,.05)}
     </button>
   </div>
 </nav>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Iniciar sesión"><div class="modal-card" id="modal-card"></div></div>
 
 <div class="sheet-bg" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-name">
   <div class="sheet" id="sheet-body"></div>
@@ -426,7 +461,6 @@ const byId = id => PLAYERS.find(p=>p.id===id);
 const EMAIL_DOMAIN = 'jugadores.tinderdemilan.app';   // no se envían correos: solo sirve de "usuario"
 const emailOf = id => `${id}@${EMAIL_DOMAIN}`;
 const pwdOf = pin => `tdm-${pin}`;                    // Firebase pide contraseñas de 6+ caracteres
-const demoPin = p => String(p.n).padStart(3,'0');     // modo prueba (sin Firebase): PIN = dorsal con 3 cifras
 
 /* =====================================================================
    FIREBASE (base de datos + cuentas de jugador)
@@ -456,26 +490,38 @@ const FB = {
   }
 };
 
-/* ---------- Sesión: quién soy ---------- */
+/* ---------- Sesión: quién soy ----------
+   Cada jugador elige quién es y pone su código. La PRIMERA vez, el código que
+   pone se queda como su contraseña para siempre. Los códigos se guardan en la
+   colección "codigos" (solo se pueden ver desde la consola de Firebase). */
 const AUTH = {
   me: null,            // id del jugador que ha entrado
   ready: false,
+  conCodigo: {},       // id -> true si ese jugador ya ha creado su código
   async init(){
     if(FB.mode==='online'){
+      const {collection, onSnapshot} = FB.fs;
+      onSnapshot(collection(FB.db,'registrados'), snap=>{
+        this.conCodigo = {}; snap.forEach(d=>this.conCodigo[d.id]=true);
+        if(typeof refreshLogin==='function') refreshLogin();
+      }, err=>console.error(err));
       await new Promise(res=>FB.au.onAuthStateChanged(FB.auth, u=>{
         const id = u && u.email ? u.email.split('@')[0] : null;
         this.me = byId(id) ? id : null;
-        this.ready = true; res(); renderInicio();
+        this.ready = true; res(); renderUser(); renderInicio();
       }));
     } else {
       const id = store.get('tdm-me', null);
       this.me = byId(id) ? id : null; this.ready = true;
+      Object.keys(store.get('tdm-codigos', {})).forEach(k=>this.conCodigo[k]=true);
     }
   },
-  // Devuelve 'ok' | 'bad' (PIN incorrecto) | 'many' (demasiados intentos) | 'error'
-  async login(id, pin){
+  tieneCodigo(id){ return !!this.conCodigo[id]; },
+
+  // Entrar con un código ya creado. Devuelve 'ok' | 'bad' | 'many' | 'error'
+  async login(id, code){
     if(FB.mode==='online'){
-      try{ await FB.au.signInWithEmailAndPassword(FB.auth, emailOf(id), pwdOf(pin)); return 'ok'; }
+      try{ await FB.au.signInWithEmailAndPassword(FB.auth, emailOf(id), pwdOf(code)); await this.marcar(id, code); return 'ok'; }
       catch(e){
         console.warn(e.code);
         if(e.code==='auth/too-many-requests') return 'many';
@@ -484,13 +530,45 @@ const AUTH = {
       }
     }
     if(FB.mode!=='local') return 'error';
-    const p = byId(id);
-    if(!p || pin!==demoPin(p)) return 'bad';
+    if(store.get('tdm-codigos',{})[id]!==code) return 'bad';
     this.me = id; store.set('tdm-me', id); return 'ok';
   },
+
+  // Primera vez: crea el código. Devuelve 'ok' | 'taken' (ya tenía código) | 'error'
+  async crear(id, code){
+    if(FB.mode==='online'){
+      try{ await FB.au.createUserWithEmailAndPassword(FB.auth, emailOf(id), pwdOf(code)); }
+      catch(e){
+        console.warn(e.code);
+        if(e.code!=='auth/email-already-in-use') return 'error';
+        // Ya existía la cuenta: si el código coincide, entra (y se completa el registro)
+        const r = await this.login(id, code);
+        return r==='ok' ? 'ok' : 'taken';
+      }
+      await this.marcar(id, code);
+      return 'ok';
+    }
+    if(FB.mode!=='local') return 'error';
+    const codes = store.get('tdm-codigos',{});
+    if(codes[id]) return 'taken';
+    codes[id] = code; store.set('tdm-codigos', codes); this.conCodigo[id]=true;
+    this.me = id; store.set('tdm-me', id); return 'ok';
+  },
+
+  // Guarda (una sola vez) que este jugador tiene código, y el código para el admin
+  async marcar(id, code){
+    if(this.conCodigo[id]) return;
+    const {doc, setDoc, serverTimestamp} = FB.fs;
+    try{
+      await setDoc(doc(FB.db,'codigos',id), {codigo:String(code), desde:serverTimestamp()});
+      await setDoc(doc(FB.db,'registrados',id), {desde:serverTimestamp()});
+    }catch(e){ console.warn('marcar', e.code||e); }
+  },
+
   async logout(){
     if(FB.mode==='online') await FB.au.signOut(FB.auth);
     this.me = null; store.set('tdm-me', null);
+    renderUser();
   }
 };
 
@@ -709,8 +787,8 @@ function renderInicio(){
           ${full ? `<div class="me-note">No quedan plazas. Si alguien se borra, podrás apuntarte.</div>`:''}
           ${mine==='no' ? `<div class="me-note">Has dicho que no puedes ir.</div>`
                         : `<button class="leave" data-v="no" ${!me || canVote ? '' : 'disabled'}>No puedo ir</button>`}`}
-      ${me ? `<div class="me-hi"><span class="who">${I.user}${esc(me.name)}</span><button class="link" id="logout">No soy yo</button></div>`
-           : ready ? `<button class="link login-link" id="login">${I.user}Entrar con mi PIN</button>` : ''}
+      ${me ? `<div class="me-hi"><span class="who">${I.user}Has entrado como <b>${esc(me.name)}</b></span></div>`
+           : ready ? `<div class="me-note" style="text-align:center">¿Ya estás apuntado? Inicia sesión arriba ${I.user}</div>` : ''}
     </div>
 
     <div class="conv-list-head"><span>Convocados</span><b class="gold-txt">${yes}/${MAX_CONV}</b></div>
@@ -729,7 +807,7 @@ function renderInicio(){
         online:'En directo: todo el equipo ve la misma convocatoria',
         connecting:'Conectando con la base de datos…',
         error:'Sin conexión con la base de datos. Prueba a recargar.',
-        local:'Modo prueba (base de datos sin conectar): tu PIN es tu dorsal con 3 cifras, p. ej. 007'}[FB.mode]}</div>
+        local:'Modo prueba: base de datos sin conectar, todo se guarda solo en este móvil'}[FB.mode]}</div>
     ${FB.mode==='local' || /[?&]prueba/.test(location.search) ? `<button class="demo" id="demo">${demoOpen?'Volver al horario real':'Prueba: simular convocatoria abierta'}</button>`:''}
   </section>`;
 
@@ -737,8 +815,6 @@ function renderInicio(){
     // si aún no ha entrado, primero pide quién es y su PIN, y luego apunta
     if(!AUTH.me) openLogin(()=>vote(b.dataset.v)); else vote(b.dataset.v);
   });
-  if($('#login')) $('#login').onclick=()=>openLogin();
-  if($('#logout')) $('#logout').onclick=async()=>{await AUTH.logout(); renderInicio();};
   if($('#demo')) $('#demo').onclick=()=>{demoOpen=!demoOpen;renderInicio()};
 
   const clock = $('#clock');
@@ -857,88 +933,72 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlayer()});
 
 
 /* =====================================================================
-   ENTRAR CON PIN
+   INICIAR SESIÓN (icono de arriba)
    ===================================================================== */
-let loginSel = null;
-function openLogin(after){
-  loginSel = null;
-  $('#sheet-body').innerHTML = `
-    <div class="cuff" aria-hidden="true"></div>
-    <div class="sheet-in">
-      <button class="x" id="close" aria-label="Cerrar">${I.x}</button>
-      ${title('¿Quién eres?')}
-      <p class="m" style="margin:8px 0 12px">Elige tu nombre y pon tu PIN.</p>
-      <div class="who-grid" role="listbox" aria-label="Jugadores">
-        ${PLAYERS.slice().sort((a,b)=>a.n-b.n).map(p=>`<button class="who-btn" role="option" aria-selected="false" data-id="${p.id}"><b>${p.n}</b>${esc(p.name)}</button>`).join('')}
-      </div>
-      <form id="pinform" class="pinform" autocomplete="on">
-        <label for="pin" class="m">PIN</label>
-        <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="••••" disabled>
-        <div class="pin-err" id="pinerr" role="alert"></div>
-        <button class="act solid" type="submit" id="pinok" disabled>Entrar</button>
-      </form>
-    </div>`;
-  $('#sheet').classList.add('on');
-  $('#close').onclick=closePlayer;
-  document.querySelectorAll('.who-btn').forEach(b=>b.onclick=()=>{
-    loginSel=b.dataset.id;
-    document.querySelectorAll('.who-btn').forEach(x=>x.setAttribute('aria-selected',x===b));
-    $('#pin').disabled=false; $('#pinok').disabled=false; $('#pinerr').textContent=''; $('#pin').value=''; $('#pin').focus();
-  });
-  $('#pinform').onsubmit=async e=>{
-    e.preventDefault();
-    const pin=$('#pin').value.trim();
-    if(!loginSel || !/^[0-9]{3,6}$/.test(pin)){ $('#pinerr').textContent='El PIN son de 3 a 6 números.'; return; }
-    $('#pinok').disabled=true; $('#pinok').textContent='Entrando…';
-    const r = await AUTH.login(loginSel, pin);
-    if(r==='ok'){ closePlayer(); renderInicio();
-      if(typeof after==='function') after(); else toast(`Hola, ${byId(loginSel).name}`);
-      return; }
-    $('#pinok').disabled=false; $('#pinok').textContent='Entrar';
-    $('#pinerr').textContent = r==='bad' ? 'PIN incorrecto.' : r==='many' ? 'Demasiados intentos. Espera un rato.' : 'No se ha podido entrar. Revisa la conexión.';
-  };
+let LG = null;   // estado de la tarjeta: {sel, open, after}
+function renderUser(){
+  const b=$('#userbtn'), me=AUTH.me?byId(AUTH.me):null;
+  b.className = 'user-btn'+(me?' in':'');
+  b.innerHTML = me ? me.n : I.user;
+  b.setAttribute('aria-label', me ? `Sesión de ${me.name}` : 'Iniciar sesión');
 }
-
-/* =====================================================================
-   ADMINISTRACIÓN (abrir la web con #admin al final de la dirección)
-   Crea la cuenta de cada jugador con su PIN.
-   ===================================================================== */
-function renderAdmin(){
-  const v = $('#v-admin');
-  if(FB.mode!=='online'){
-    v.innerHTML = `<div class="card">${title('Administración')}<p class="m" style="margin-top:10px">${FB.mode==='connecting'?'Conectando…':'Primero hay que conectar Firebase (rellenar firebase-config.js).'}</p></div>`;
+function openLogin(after){
+  LG = {sel:null, open:false, after};
+  $('#modal').classList.add('on'); refreshLogin();
+}
+function closeLogin(){ $('#modal').classList.remove('on'); LG=null; }
+function refreshLogin(){
+  if(!LG) return;
+  const box=$('#modal-card'), me=AUTH.me?byId(AUTH.me):null;
+  if(me && !LG.after){   // ya ha entrado: tarjeta de perfil
+    box.innerHTML = `<div class="cuff sm" aria-hidden="true"></div><div class="mc-in">
+      <button class="x" id="mclose" aria-label="Cerrar">${I.x}</button>
+      <div class="crown sm">${wreath()}<span class="big gold-txt">${me.n}</span></div>
+      <h2 class="mc-name">${esc(me.name)}</h2><div class="m" style="text-align:center">${POS_ONE[me.pos]} · sesión iniciada</div>
+      <button class="leave" id="logout" style="margin-top:16px">Cerrar sesión</button></div>`;
+    $('#mclose').onclick=closeLogin;
+    $('#logout').onclick=async()=>{ await AUTH.logout(); closeLogin(); renderInicio(); toast('Sesión cerrada'); };
     return;
   }
-  v.innerHTML = `<div class="card">
-    ${title('PINs de jugadores')}
-    <p class="m" style="margin:10px 0">Pon un PIN (3 a 6 números) a cada jugador y pulsa <b>Crear cuentas</b>.
-      Los que ya tienen cuenta no se tocan: para cambiar un PIN, borra al jugador en Firebase → Authentication y vuelve a crearlo aquí.</p>
-    <div class="adm-acts"><button class="act" id="adm-rand">Rellenar PINs al azar</button><button class="act" id="adm-copy">Copiar lista</button></div>
-    ${PLAYERS.slice().sort((a,b)=>a.n-b.n).map(p=>`<div class="prow">
-      <span class="num">${p.n}</span><span class="name">${esc(p.name)}</span>
-      <input class="adm-pin" data-id="${p.id}" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="PIN" aria-label="PIN de ${esc(p.name)}">
-      <span class="adm-st" id="st-${p.id}"></span></div>`).join('')}
-    <button class="act solid" id="adm-go" style="width:100%;margin-top:14px">Crear cuentas</button>
-  </div>`;
-  $('#adm-rand').onclick=()=>document.querySelectorAll('.adm-pin').forEach(i=>{ if(!i.value) i.value=String(Math.floor(1000+Math.random()*9000)); });
-  $('#adm-copy').onclick=async()=>{
-    const txt=[...document.querySelectorAll('.adm-pin')].filter(i=>i.value).map(i=>`${byId(i.dataset.id).name}: ${i.value}`).join('\n');
-    try{ await navigator.clipboard.writeText(txt); toast('Lista copiada'); }catch{ toast('No se ha podido copiar'); }
-  };
-  $('#adm-go').onclick=async()=>{
-    // App secundaria para crear cuentas sin cerrar la sesión de la principal
-    const app2 = FB.appMod.getApps().find(a=>a.name==='admin') || FB.appMod.initializeApp(window.FIREBASE_CONFIG,'admin');
-    const auth2 = FB.au.getAuth(app2);
-    if(window.FIREBASE_EMULATOR && !auth2.emulatorConfig) FB.au.connectAuthEmulator(auth2, 'http://127.0.0.1:9099', {disableWarnings:true});
-    for(const i of document.querySelectorAll('.adm-pin')){
-      const st=$('#st-'+i.dataset.id), pin=i.value.trim();
-      if(!pin){ st.textContent=''; continue; }
-      if(!/^[0-9]{3,6}$/.test(pin)){ st.textContent='PIN no válido'; st.className='adm-st bad'; continue; }
-      st.textContent='…'; st.className='adm-st';
-      try{ await FB.au.createUserWithEmailAndPassword(auth2, emailOf(i.dataset.id), pwdOf(pin)); st.textContent='Creada'; st.className='adm-st ok'; }
-      catch(e){ st.textContent = e.code==='auth/email-already-in-use' ? 'Ya existía' : 'Error'; st.className='adm-st '+(e.code==='auth/email-already-in-use'?'':'bad'); console.warn(e.code); }
+  const sel = LG.sel ? byId(LG.sel) : null, nuevo = sel && !AUTH.tieneCodigo(sel.id);
+  box.innerHTML = `<div class="cuff sm" aria-hidden="true"></div><div class="mc-in">
+    <button class="x" id="mclose" aria-label="Cerrar">${I.x}</button>
+    <h2 class="mc-title">Iniciar sesión</h2>
+    <label class="mc-lbl">Jugador</label>
+    <button class="pick ${LG.open?'open':''}" id="pick" aria-expanded="${LG.open}">
+      ${sel ? `<span class="dor">${sel.n}</span><span>${esc(sel.name)}</span>` : `<span class="ph">Elige tu jugador</span>`}
+      <svg class="ic chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    ${LG.open ? `<div class="pick-list" role="listbox">${PLAYERS.slice().sort((a,b)=>a.n-b.n).map(p=>`
+      <button role="option" class="pick-opt" data-id="${p.id}" aria-selected="${p.id===LG.sel}">
+        <span class="dor">${p.n}</span><span class="nm">${esc(p.name)}</span><span class="ps">${POS_ONE[p.pos]}</span></button>`).join('')}</div>` : ''}
+    <form id="codeform" class="codeform" ${LG.open?'hidden':''}>
+      <label class="mc-lbl" for="code">${nuevo?'Crea tu código':'Código'}</label>
+      ${nuevo?`<div class="mc-hint">Es tu primera vez: el código que pongas será tu contraseña <b>para siempre</b>. Apúntalo.</div>`:''}
+      <input id="code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="${nuevo?'new-password':'current-password'}" placeholder="••••" ${sel?'':'disabled'}>
+      ${nuevo?`<input id="code2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="Repite el código" aria-label="Repite el código">`:''}
+      <div class="pin-err" id="codeerr" role="alert"></div>
+      <button class="act solid" type="submit" id="codeok" ${sel?'':'disabled'}>${nuevo?'Guardar código y entrar':'Entrar'}</button>
+      ${sel && !nuevo ? `<div class="mc-foot">¿No te acuerdas? Escribe al admin del equipo.</div>`:''}
+    </form></div>`;
+  $('#mclose').onclick=closeLogin;
+  $('#pick').onclick=()=>{ LG.open=!LG.open; refreshLogin(); };
+  document.querySelectorAll('.pick-opt').forEach(o=>o.onclick=()=>{ LG.sel=o.dataset.id; LG.open=false; refreshLogin(); setTimeout(()=>$('#code')&&$('#code').focus(),50); });
+  $('#codeform').onsubmit=async e=>{
+    e.preventDefault();
+    const code=$('#code').value.trim(), err=$('#codeerr');
+    if(!/^[0-9]{3,6}$/.test(code)){ err.textContent='El código son de 3 a 6 números.'; return; }
+    if(nuevo && $('#code2').value.trim()!==code){ err.textContent='Los dos códigos no coinciden.'; return; }
+    const btn=$('#codeok'); btn.disabled=true; btn.textContent= nuevo?'Guardando…':'Entrando…';
+    const id=LG.sel, after=LG.after;
+    const r = nuevo ? await AUTH.crear(id, code) : await AUTH.login(id, code);
+    if(r==='ok'){
+      closeLogin(); renderUser(); renderInicio();
+      if(typeof after==='function') after(); else toast(nuevo?`Código guardado. ¡Hola, ${byId(id).name}!`:`Hola, ${byId(id).name}`);
+      return;
     }
-    try{ await FB.au.signOut(auth2); }catch{}
+    btn.disabled=false; btn.textContent= nuevo?'Guardar código y entrar':'Entrar';
+    err.textContent = r==='bad' ? 'Código incorrecto.' : r==='taken' ? 'Este jugador ya tiene código. Pon el suyo o escribe al admin.'
+                    : r==='many' ? 'Demasiados intentos. Espera un rato.' : 'No se ha podido entrar. Revisa la conexión.';
   };
 }
 
@@ -955,9 +1015,11 @@ function show(view){
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
 
 renderInicio(); renderJornada(); renderTabla(); renderPlantilla();
-FB.init().then(()=>AUTH.init()).then(()=>{ if(CONV.jornada) CONV.watch(CONV.jornada, true); renderInicio(); route(); });
-function route(){ if(location.hash==='#admin'){ show('admin'); renderAdmin(); } }
-window.addEventListener('hashchange', route);
+renderUser();
+$('#userbtn').onclick=()=>openLogin();
+$('#modal').onclick=e=>{ if(e.target.id==='modal') closeLogin(); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && LG) closeLogin(); });
+FB.init().then(()=>AUTH.init()).then(()=>{ if(CONV.jornada) CONV.watch(CONV.jornada, true); renderUser(); renderInicio(); });
 </script>
 </body>
 </html>

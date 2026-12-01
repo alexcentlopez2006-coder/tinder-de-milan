@@ -34,7 +34,9 @@ service cloud.firestore {
     }
 
     function logueado() {
-      return request.auth != null && request.auth.token.email != null && me() in plantilla();
+      return request.auth != null && request.auth.token.email != null
+        && request.auth.token.email.matches('^[a-z0-9-]+@jugadores[.]tinderdemilan[.]app$')
+        && me() in plantilla();
     }
 
     function formaValida(d) {
@@ -63,6 +65,25 @@ service cloud.firestore {
         && formaValida(request.resource.data)
         && soloMiVoto(resource.data, request.resource.data);
       allow delete: if false;
+    }
+
+    // Quién ya ha creado su código (lo ve todo el mundo, para saber si es su primera vez)
+    match /registrados/{jugador} {
+      allow read: if true;
+      allow create: if logueado() && me() == jugador
+        && request.resource.data.keys().hasOnly(['desde']);
+      allow update, delete: if false;
+    }
+
+    // Códigos de cada jugador: NADIE los puede leer desde la app.
+    // El admin los ve en la consola de Firebase (Firestore → codigos).
+    match /codigos/{jugador} {
+      allow read: if false;
+      allow create: if logueado() && me() == jugador
+        && request.resource.data.keys().hasOnly(['codigo', 'desde'])
+        && request.resource.data.codigo is string
+        && request.resource.data.codigo.matches('^[0-9]{3,6}$');
+      allow update, delete: if false;
     }
 
     // Todo lo demás, cerrado.
