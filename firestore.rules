@@ -132,6 +132,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Avisos al móvil: cada jugador guarda los suyos (máx. 5 móviles).
+    // Lectura pública: el robot de avisos de GitHub los lee para mandarlos
+    // (sin la clave privada VAPID no sirven para mandar nada).
+    match /avisos/{jugador} {
+      allow read: if true;
+      allow create, update: if logueado() && me() == jugador
+        && request.resource.data.keys().hasOnly(['subs', 'actualizado'])
+        && request.resource.data.subs is map && request.resource.data.subs.size() <= 5;
+      allow delete: if logueado() && me() == jugador;
+    }
+
     // Todo lo demás, cerrado.
     match /{document=**} {
       allow read, write: if false;

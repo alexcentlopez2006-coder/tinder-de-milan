@@ -1,0 +1,49 @@
+name: Avisos al equipo
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # cada 15 minutos (GitHub a veces se retrasa unos minutos)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+
+jobs:
+  avisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TZ: Europe/Madrid
+    steps:
+      - uses: actions/checkout@v4
+      - name: Traer lo ya enviado (rama avisos-estado)
+        run: |
+          if git fetch --depth=1 origin avisos-estado 2>/dev/null; then
+            git show FETCH_HEAD:estado.json > estado.json || echo '{"enviados":{}}' > estado.json
+          else
+            echo '{"enviados":{}}' > estado.json
+          fi
+          cp estado.json /tmp/estado-antes.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save web-push@3.6.7
+      - name: Mandar los avisos que toquen
+        env:
+          VAPID_PUBLIC: BKV2f4EPA0WRyCKupLIhnKI9saAFXE6_6QIMsdkirVoOGjEo3kl6Sg757ihCsMbarxUNzHnynrZyvEbLSv5CLPA
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          ESTADO: estado.json
+        run: node tools/avisos.mjs
+      - name: Guardar lo enviado
+        run: |
+          if cmp -s estado.json /tmp/estado-antes.json; then echo "Nada nuevo"; exit 0; fi
+          mkdir -p /tmp/estado && cp estado.json /tmp/estado/
+          cd /tmp/estado
+          git init -q && git checkout -q -b avisos-estado
+          git config user.name "robot-avisos" && git config user.email "robot-avisos@users.noreply.github.com"
+          git add estado.json && git commit -qm "Avisos enviados"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" avisos-estado

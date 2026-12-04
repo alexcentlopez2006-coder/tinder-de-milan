@@ -382,6 +382,17 @@ h2 .arm{font-size:18px;height:24px;min-width:24px;margin-left:8px}
 .mvp-champ .shirt.big{width:96px;height:90px;filter:drop-shadow(0 0 16px rgba(214,178,106,.25))}
 .mvp-badge{position:absolute;top:7px;left:8px;display:flex;align-items:center;gap:1px;font:400 14px var(--hd);color:var(--gold)}
 .mvp-badge .crown-ic{font-size:16px}
+/* avisos */
+.avisos-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:-4px 0 14px;border-radius:14px;background:rgba(214,178,106,.08);border:1px solid rgba(214,178,106,.45)}
+.avisos-bar .bell{font-size:22px}
+.avisos-bar .txt{flex:1;min-width:0;display:grid;font-size:12.5px;color:var(--mut)}
+.avisos-bar .txt b{color:var(--gold);font-size:14px}
+.avisos-bar .act{padding:0 14px;min-height:38px;font-size:13px}
+.x-mini{background:none;border:0;color:var(--mut);cursor:pointer;padding:4px;font-size:16px;display:grid;place-items:center}
+.avisos-prof{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:10px 12px;border-radius:12px;background:var(--card2)}
+.avisos-prof div{display:grid;font-size:12.5px;color:var(--mut)}
+.avisos-prof b{color:var(--cream);font-size:14px}
+.avisos-prof .act{padding:0 14px;min-height:38px;font-size:13px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -445,7 +456,7 @@ h2 .arm{font-size:18px;height:24px;min-width:24px;margin-left:8px}
    DATOS — todo lo editable está aquí
    ===================================================================== */
 /* Versión de la app: si en GitHub hay otra distinta, la app se recarga sola */
-const APP_VERSION = '2026-12-04-mvp';
+const APP_VERSION = '2026-12-04-avisos';
 const US = 'Tinder de Milán';
 const VENUE = 'Fútbol 11 (7 Nº2) Wilfred Agbonavbare';
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=' +
@@ -1017,6 +1028,99 @@ function bindMvp(){
 }
 function refreshMvp(){ const c=$('#mvpcard'); if(c){ c.outerHTML=mvpHtml(); bindMvp(); } }
 
+/* =====================================================================
+   AVISOS AL MÓVIL (Web Push)
+   Cada jugador los activa una vez. Su móvil se guarda en avisos/<id> y el
+   robot de GitHub (tools/avisos.mjs) manda: convocatoria abierta, víspera
+   del partido a las 21:00 y votación MVP abierta.
+   ===================================================================== */
+const VAPID_PUBLIC = 'BKV2f4EPA0WRyCKupLIhnKI9saAFXE6_6QIMsdkirVoOGjEo3kl6Sg757ihCsMbarxUNzHnynrZyvEbLSv5CLPA';
+const PUSH = {
+  on: false, busy: false,
+  get ios(){ return /iPhone|iPad|iPod/.test(navigator.userAgent); },
+  get standalone(){ return matchMedia('(display-mode: standalone)').matches || navigator.standalone===true; },
+  get supported(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; },
+  // 'ok' | 'off' | 'denied' | 'ios-instalar' | 'no'
+  state(){
+    if(this.ios && !this.standalone) return 'ios-instalar';
+    if(!this.supported) return 'no';
+    if(Notification.permission==='denied') return 'denied';
+    return this.on ? 'ok' : 'off';
+  },
+  key(endpoint){ let h=0; for(const c of endpoint) h=(h*31+c.charCodeAt(0))>>>0; return 'm'+h.toString(36); },
+  async check(){
+    if(!this.supported || location.protocol==='file:') return;
+    try{
+      const reg = await navigator.serviceWorker.register('sw.js');
+      const sub = await reg.pushManager.getSubscription();
+      this.on = !!sub && Notification.permission==='granted';
+      if(this.on && AUTH.me) this.save(sub);           // por si ha cambiado de jugador o se perdió
+    }catch(e){ console.warn('avisos', e); }
+    refreshAvisos();
+  },
+  async save(sub){
+    if(FB.mode!=='online' || !AUTH.me) return false;
+    const {doc, setDoc, serverTimestamp} = FB.fs;
+    await setDoc(doc(FB.db,'avisos',AUTH.me), {subs:{[this.key(sub.endpoint)]: JSON.stringify(sub)}, actualizado:serverTimestamp()}, {merge:true});
+    return true;
+  },
+  async enable(){
+    if(!AUTH.me){ openLogin(()=>this.enable()); return; }
+    if(FB.mode!=='online'){ toast('Los avisos necesitan la base de datos conectada.'); return; }
+    this.busy=true; refreshAvisos();
+    try{
+      const perm = await Notification.requestPermission();
+      if(perm!=='granted'){ toast('Sin permiso no se pueden mandar avisos.'); return; }
+      const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+      const raw = atob(VAPID_PUBLIC.replace(/-/g,'+').replace(/_/g,'/')), key = Uint8Array.from(raw, c=>c.charCodeAt(0));
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:key});
+      await this.save(sub);
+      this.on = true; toast('🔔 Avisos activados');
+    }catch(e){ console.error(e); toast('No se han podido activar los avisos.'); }
+    finally{ this.busy=false; refreshAvisos(); }
+  },
+  async disable(){
+    try{
+      const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription();
+      if(sub){
+        if(FB.mode==='online' && AUTH.me){ const {doc, updateDoc, deleteField} = FB.fs;
+          try{ await updateDoc(doc(FB.db,'avisos',AUTH.me), {['subs.'+this.key(sub.endpoint)]: deleteField()}); }catch(e){ console.warn(e); } }
+        await sub.unsubscribe();
+      }
+    }catch(e){ console.warn(e); }
+    this.on=false; toast('Avisos desactivados'); refreshAvisos();
+  }
+};
+const AVISOS_TXT = 'Te avisamos cuando se abra la convocatoria, la víspera del partido a las 21:00 y cuando se abra la votación MVP.';
+function avisosBannerHtml(){
+  const st = PUSH.state();
+  if(!AUTH.me || st==='ok' || st==='no') return '<div id="avisosbanner"></div>';
+  let dismissed=false; try{ dismissed = localStorage.getItem('tdm-avisos-no')==='1'; }catch{}
+  if(dismissed) return '<div id="avisosbanner"></div>';
+  return `<div id="avisosbanner" class="avisos-bar">
+    <span class="bell">🔔</span>
+    <div class="txt"><b>Activa los avisos</b><span>${st==='ios-instalar' ? 'En iPhone: añade la app a la pantalla de inicio (Compartir → Añadir) y actívalos desde ahí.'
+        : st==='denied' ? 'Los tienes bloqueados: actívalos en los ajustes del navegador para esta web.' : 'Convocatoria, víspera del partido y votación MVP.'}</span></div>
+    ${st==='off' ? `<button class="act solid" id="avisoson" ${PUSH.busy?'disabled':''}>Activar</button>` : ''}
+    <button class="x-mini" id="avisosx" aria-label="Ocultar">${I.x}</button></div>`;
+}
+function avisosProfileHtml(){
+  const st = PUSH.state();
+  const txt = {ok:'Activados en este móvil ✓', off:'Desactivados en este móvil', denied:'Bloqueados en los ajustes del navegador',
+    'ios-instalar':'En iPhone, primero añade la app a la pantalla de inicio', no:'Este navegador no admite avisos'}[st];
+  return `<div class="avisos-prof"><div><b>🔔 Avisos</b><span>${txt}</span></div>
+    ${st==='off'?`<button class="act solid" id="avisoson2">Activar</button>`: st==='ok'?`<button class="link" id="avisosoff">Desactivar</button>`:''}</div>
+    <div class="m" style="font-size:12px;margin-top:6px">${AVISOS_TXT}</div>`;
+}
+function refreshAvisos(){
+  const b=$('#avisosbanner'); if(b){ b.outerHTML=avisosBannerHtml(); bindAvisos(); }
+  if(LG && AUTH.me && !LG.after) refreshLogin();
+}
+function bindAvisos(){
+  if($('#avisoson')) $('#avisoson').onclick=()=>PUSH.enable();
+  if($('#avisosx')) $('#avisosx').onclick=()=>{ try{ localStorage.setItem('tdm-avisos-no','1'); }catch{} refreshAvisos(); };
+}
+
 let demoOpen=false, tick=null;
 /* Top goleadores (top 6). Empates: comparten puesto y color de medalla */
 const TOP_N = 6;
@@ -1093,6 +1197,7 @@ function renderInicio(){
              :`<span class="act" style="opacity:.4">${I.cal}A mi calendario</span>`}
     </div>
   </article>
+  ${avisosBannerHtml()}
 
   <section class="card">
     <div class="conv-head">
@@ -1142,7 +1247,7 @@ function renderInicio(){
   ${topScorersHtml()}
   ${mvpHtml()}`;
   el.querySelectorAll('.ts-row').forEach(r=>r.onclick=()=>openPlayer(+r.dataset.n));
-  bindMvp();
+  bindMvp(); bindAvisos();
 
   el.querySelectorAll('.me-box [data-v]').forEach(b=>b.onclick=()=>{
     // si aún no ha entrado, primero pide quién es y su PIN, y luego apunta
@@ -1430,8 +1535,11 @@ function refreshLogin(){
       <div class="crown sm">${wreath()}<span class="big gold-txt">${me.n}</span></div>
       <h2 class="mc-name">${esc(me.name)}${me.id===CAPITAN?ARM:''}</h2><div class="m" style="text-align:center">${POS_ONE[me.pos]}${me.id===CAPITAN?' · Capitán':''} · sesión iniciada</div>
       ${EDITORES.includes(me.id)?`<div class="mc-hint" style="margin-top:12px">Puedes poner los <b>resultados y goleadores</b>: ve a Partidos y pulsa el partido.</div>`:''}
+      ${avisosProfileHtml()}
       <button class="leave" id="logout" style="margin-top:16px">Cerrar sesión</button></div>`;
     $('#mclose').onclick=closeLogin;
+    if($('#avisoson2')) $('#avisoson2').onclick=()=>PUSH.enable();
+    if($('#avisosoff')) $('#avisosoff').onclick=()=>PUSH.disable();
     $('#logout').onclick=async()=>{ await AUTH.logout(); closeLogin(); renderInicio(); toast('Sesión cerrada'); };
     return;
   }
@@ -1467,7 +1575,7 @@ function refreshLogin(){
     const id=LG.sel, after=LG.after;
     const r = nuevo ? await AUTH.crear(id, code) : await AUTH.login(id, code);
     if(r==='ok'){
-      closeLogin(); renderUser(); renderInicio(); refreshResults();
+      closeLogin(); renderUser(); renderInicio(); refreshResults(); PUSH.check();
       if(typeof after==='function') after(); else toast(nuevo?`Código guardado. ¡Hola, ${byId(id).name}!`:`Hola, ${byId(id).name}`);
       return;
     }
@@ -1511,7 +1619,7 @@ renderUser();
 $('#userbtn').onclick=()=>openLogin();
 $('#modal').onclick=e=>{ if(e.target.id==='modal') closeLogin(); };
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && LG) closeLogin(); });
-FB.init().then(()=>AUTH.init()).then(()=>{ if(CONV.jornada) CONV.watch(CONV.jornada, true); RES.init(); MVP.init(); renderUser(); renderInicio(); renderPlantilla(); refreshResults(); });
+FB.init().then(()=>AUTH.init()).then(()=>{ if(CONV.jornada) CONV.watch(CONV.jornada, true); RES.init(); MVP.init(); renderUser(); renderInicio(); renderPlantilla(); refreshResults(); PUSH.check(); });
 </script>
 </body>
 </html>
