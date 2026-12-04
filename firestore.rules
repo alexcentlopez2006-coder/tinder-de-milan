@@ -117,6 +117,21 @@ service cloud.firestore {
       allow delete: if capitan();
     }
 
+    // MVP de la jornada: cada jugador solo su propio voto, y no a sí mismo.
+    //   mvp/J7 = { votos: {votante: votado}, actualizado }
+    function votoMvpValido(d) {
+      return d.keys().hasOnly(['votos', 'actualizado']) && d.votos is map
+        && d.votos[me()] in plantilla() && d.votos[me()] != me();
+    }
+    match /mvp/{jornada} {
+      allow read: if true;
+      allow create: if logueado() && jornada.matches('J[0-9]{1,2}') && votoMvpValido(request.resource.data)
+        && request.resource.data.votos.keys().hasOnly([me()]);
+      allow update: if logueado() && votoMvpValido(request.resource.data)
+        && request.resource.data.votos.diff(resource.data.votos).affectedKeys().hasOnly([me()]);
+      allow delete: if false;
+    }
+
     // Todo lo demás, cerrado.
     match /{document=**} {
       allow read, write: if false;

@@ -353,6 +353,35 @@ h2 .arm{font-size:18px;height:24px;min-width:24px;margin-left:8px}
 .ts-row.bronze{background:linear-gradient(90deg,rgba(205,127,50,.22),rgba(205,127,50,.04));border-color:#b0703a}
 .ts-row.bronze .ts-pos,.ts-row.bronze .ts-name,.ts-row.bronze .ts-g b{color:#e3a36b}
 .ts-row.bronze .ts-pos{background:linear-gradient(180deg,#f0b98a,#a8622e);color:#000;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:20px}
+/* MVP de la jornada */
+.crown-ic{width:1em;height:1em;fill:var(--gold);flex:none}
+.mvp-card .title .crown-ic{font-size:28px;filter:drop-shadow(0 2px 6px rgba(214,178,106,.4))}
+.mvp-card .title h2{font-size:28px;color:var(--red)}
+.mvp-sub{text-align:center;font:700 13px var(--bd);letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:6px 0 10px}
+.mvp-clock{display:grid;justify-items:center;gap:2px;margin:6px 0 12px;padding:8px 0;border-top:1px solid rgba(214,178,106,.3);border-bottom:1px solid rgba(214,178,106,.3)}
+.mvp-clock .lbl{font:800 11px var(--bd);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-lo)}
+.mvp-clock .clock-in{display:flex;align-items:center;gap:4px}
+.mvp-clock .u{display:flex;align-items:baseline;gap:2px;padding:0 5px}
+.mvp-clock b{font:400 28px var(--hd);color:var(--gold)}
+.mvp-clock.open b{color:var(--gold-hi)}
+.mvp-clock small{font:700 11px var(--bd);color:var(--mut);text-transform:uppercase}
+.mvp-clock .sep{color:var(--red-deep);font:400 22px var(--hd)}
+.mvp-hint{font-size:14px;color:var(--cream);text-align:center;margin-bottom:10px}.mvp-hint b{color:var(--gold)}
+.mvp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.mvp-opt{display:grid;justify-items:center;gap:2px;padding:8px 2px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);color:var(--cream);font:700 12px var(--bd);cursor:pointer;min-width:0}
+.mvp-opt span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvp-opt .shirt{width:44px;height:42px}
+.mvp-opt.on{border-color:var(--gold);background:rgba(214,178,106,.16);box-shadow:0 0 14px rgba(214,178,106,.25)}
+.mvp-opt.on span{color:var(--gold-hi)}
+.mvp-opt:disabled{opacity:.45;cursor:default}
+.mvp-opt.on:disabled{opacity:1}
+.mvp-foot{text-align:center;font-size:12px;color:var(--mut);margin-top:10px}
+.mvp-win{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:4px}
+.mvp-champ{position:relative;display:grid;justify-items:center;gap:4px;background:none;border:0;cursor:pointer;color:var(--gold-hi);font:400 26px var(--hd);letter-spacing:.04em;padding:18px 6px 0}
+.mvp-champ > .crown-ic{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:30px;filter:drop-shadow(0 2px 8px rgba(214,178,106,.6))}
+.mvp-champ .shirt.big{width:96px;height:90px;filter:drop-shadow(0 0 16px rgba(214,178,106,.25))}
+.mvp-badge{position:absolute;top:7px;left:8px;display:flex;align-items:center;gap:1px;font:400 14px var(--hd);color:var(--gold)}
+.mvp-badge .crown-ic{font-size:16px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -416,7 +445,7 @@ h2 .arm{font-size:18px;height:24px;min-width:24px;margin-left:8px}
    DATOS — todo lo editable está aquí
    ===================================================================== */
 /* Versión de la app: si en GitHub hay otra distinta, la app se recarga sola */
-const APP_VERSION = '2026-12-01-j6';
+const APP_VERSION = '2026-12-04-mvp';
 const US = 'Tinder de Milán';
 const VENUE = 'Fútbol 11 (7 Nº2) Wilfred Agbonavbare';
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=' +
@@ -777,6 +806,7 @@ function statsOf(p){
 function refreshResults(){
   renderJornada(); renderTabla();
   const ts=$('#topscorers'); if(ts){ ts.outerHTML=topScorersHtml(); document.querySelectorAll('.ts-row').forEach(r=>r.onclick=()=>openPlayer(+r.dataset.n)); }
+  refreshMvp();
   if(openMatchKey) openMatch(openMatchKey, true);
   if(openPlayerN!==null && !SED) openPlayer(openPlayerN);
 }
@@ -861,6 +891,131 @@ function icsFor(m){
     `SUMMARY:J${m.j} ${m.home} - ${m.away}`,`LOCATION:${VENUE}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');
   return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);
 }
+
+/* =====================================================================
+   MVP DE LA JORNADA
+   Se vota al terminar nuestro partido (inicio + DURACION_MIN) durante
+   MVP_HORAS. Cada jugador con sesión vota a un convocado (no a sí mismo)
+   y puede cambiar su voto mientras esté abierta.
+   Firebase → mvp/J<n> = { votos: {votante: votado}, actualizado }
+   ===================================================================== */
+const DURACION_MIN = 60, MVP_HORAS = 24;
+let mvpDemo = false, mvpTick = null;
+const MVP = {
+  data: {},
+  init(){
+    if(FB.mode==='online'){
+      const {collection, onSnapshot} = FB.fs;
+      onSnapshot(collection(FB.db,'mvp'), snap=>{
+        this.data={}; snap.forEach(d=>this.data[d.id]=d.data()); refreshMvp(); renderPlantilla();
+      }, err=>console.error(err));
+    } else if(FB.mode==='local'){
+      this.data = store.get('tdm-mvp', {});
+    }
+  },
+  votos(j){ return (this.data['J'+j]||{}).votos || {}; },
+  async vote(j, id){
+    const me = AUTH.me; if(!me || id===me) return 'error';
+    if(FB.mode==='online'){
+      const {doc, setDoc, serverTimestamp} = FB.fs;
+      try{ await setDoc(doc(FB.db,'mvp','J'+j), {votos:{[me]:id}, actualizado:serverTimestamp()}, {merge:true}); return 'ok'; }
+      catch(e){ console.error(e); return 'error'; }
+    }
+    if(FB.mode!=='local') return 'error';
+    const d = this.data['J'+j] || {votos:{}}; d.votos[me]=id; this.data['J'+j]=d; store.set('tdm-mvp', this.data); return 'ok';
+  }
+};
+// Ventana de votación de una jornada
+function mvpWindow(f){
+  const g = ourGame(f); if(!g || !g.when) return null;
+  const open = new Date(g.when.getTime() + DURACION_MIN*60000);
+  return {f, g, open, close:new Date(open.getTime() + MVP_HORAS*3600000)};
+}
+// Qué enseñar ahora: votación abierta, último ganador y/o la próxima apertura
+function mvpState(){
+  const now = new Date(), wins = FIXTURES.map(mvpWindow).filter(Boolean);
+  if(mvpDemo){ const m=nextMatch(); const w=m && wins.find(x=>x.f.j===m.j);
+    if(w) return {open:{...w, close:new Date(now.getTime()+MVP_HORAS*3600000)}, next:null, last:null}; }
+  const open = wins.find(w=>w.open<=now && now<w.close) || null;
+  // la última votación cerrada en la que alguien votó (las de antes del MVP no salen)
+  const last = wins.filter(w=>w.close<=now && Object.keys(MVP.votos(w.f.j)).length).pop() || null;
+  const next = wins.find(w=>w.open>now) || null;
+  return {open, last, next};
+}
+function mvpCandidates(j){
+  const conv = (RES.convs['J'+j]||[]).map(byId).filter(Boolean);
+  return conv.length>=2 ? conv : PLAYERS.slice().sort((a,b)=>a.n-b.n);
+}
+function mvpWinners(j){
+  const cnt={}; Object.values(MVP.votos(j)).forEach(id=>{ if(byId(id)) cnt[id]=(cnt[id]||0)+1; });
+  const max = Math.max(0, ...Object.values(cnt));
+  return {ids: max ? Object.keys(cnt).filter(id=>cnt[id]===max) : [], votes:max, total:Object.values(cnt).reduce((a,b)=>a+b,0)};
+}
+// Cuántas veces ha sido MVP (solo votaciones ya cerradas)
+function mvpCount(id){
+  const now=new Date();
+  return FIXTURES.map(mvpWindow).filter(w=>w && w.close<=now).filter(w=>mvpWinners(w.f.j).ids.includes(id)).length;
+}
+const CROWN = '<svg class="crown-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5Z"/></svg>';
+function shirtSvg(n, cls=''){
+  return `<svg class="shirt ${cls}" viewBox="0 0 64 60" aria-hidden="true">
+    <path d="M22 4 6 12l5 13 6-3v34h30V22l6 3 5-13L42 4c-1.5 4-5.5 6.5-10 6.5S23.5 8 22 4Z" fill="#141416" stroke="#d6b26a" stroke-width="1.6"/>
+    <path d="M38 12c3 8 1 20 5 30 1.5 4 2 9 2 12h2V22l-6-12Z" fill="#cb0a12" opacity=".9"/>
+    <path d="M6 12l5 13 2.6-1.3L9 11.2Z" fill="#cb0a12"/><path d="M58 12l-5 13-2.6-1.3L55 11.2Z" fill="#cb0a12"/>
+    <text x="32" y="44" text-anchor="middle" font-family="Bebas Neue, Impact, sans-serif" font-size="22" fill="#e9cf8a">${n}</text></svg>`;
+}
+function fmtCount(ms){
+  let s=Math.max(0,Math.floor(ms/1000)); const d=Math.floor(s/86400); s%=86400; const h=Math.floor(s/3600); s%=3600; const m=Math.floor(s/60); s%=60;
+  return [[d,'d'],[h,'h'],[m,'m'],[s,'s']].map(([v,l])=>`<span class="u"><b>${String(v).padStart(2,'0')}</b><small>${l}</small></span>`).join('<span class="sep">:</span>');
+}
+function mvpHtml(){
+  const st = mvpState(), demoBtn = (FB.mode==='local' || /[?&]prueba/.test(location.search))
+    ? `<button class="demo" id="mvpdemo">${mvpDemo?'Volver al horario real':'Prueba: simular votación MVP abierta'}</button>` : '';
+  const rivalOf = g => g.home===US ? g.away : g.home;
+  let body='';
+  if(st.open){
+    const j=st.open.f.j, votos=MVP.votos(j), me=AUTH.me, mine=me?votos[me]:null, total=Object.keys(votos).length;
+    body = `<div class="mvp-sub">Jornada ${j} · vs ${esc(rivalOf(st.open.g))}</div>
+      <div class="mvp-clock open"><span class="lbl">Se cierra en</span><div class="clock-in" data-to="${st.open.close.getTime()}">${fmtCount(st.open.close-new Date())}</div></div>
+      ${me ? `<div class="mvp-hint">${mine?`Has votado a <b>${esc(byId(mine).name)}</b>. Puedes cambiarlo.`:'Elige al mejor del partido:'}</div>`
+           : `<button class="leave" id="mvplogin">${I.user} Inicia sesión para votar</button>`}
+      <div class="mvp-grid">${mvpCandidates(j).map(p=>`
+        <button class="mvp-opt ${mine===p.id?'on':''}" data-id="${p.id}" ${!me||p.id===me?'disabled':''} aria-pressed="${mine===p.id}">
+          ${shirtSvg(p.n)}<span>${esc(p.name)}${p.id===me?' (tú)':''}</span></button>`).join('')}</div>
+      <div class="mvp-foot">${total} ${total===1?'voto':'votos'} hasta ahora · el resultado se ve al cerrar</div>`;
+  } else {
+    if(st.last){
+      const j=st.last.f.j, w=mvpWinners(j);
+      body += w.ids.length ? `<div class="mvp-win">${w.ids.map(id=>{ const p=byId(id); return `
+          <button class="mvp-champ" data-n="${p.n}">${CROWN}${shirtSvg(p.n,'big')}<b>${esc(p.name)}${p.id===CAPITAN?ARM:''}</b></button>`}).join('')}</div>
+          <div class="mvp-sub">MVP · Jornada ${j} · vs ${esc(rivalOf(st.last.g))} · ${w.votes} de ${w.total} ${w.total===1?'voto':'votos'}${w.ids.length>1?' · empate':''}</div>`
+        : `<div class="mvp-sub">Jornada ${j}: nadie votó.</div>`;
+    }
+    if(st.next) body += `<div class="mvp-clock"><span class="lbl">${st.last?'Próxima votación en':'Se abre en'}</span><div class="clock-in" data-to="${st.next.open.getTime()}">${fmtCount(st.next.open-new Date())}</div></div>
+      ${st.last?'':`<div class="mvp-foot">Se vota al acabar el partido de la J${st.next.f.j} y dura ${MVP_HORAS} horas.</div>`}`;
+    if(!st.last && !st.next) body = `<p class="m">Temporada terminada.</p>`;
+  }
+  return `<section class="card mvp-card" id="mvpcard">
+    <div class="conv-head"><div class="title">${CROWN}<h2>MVP de la jornada</h2></div></div>${body}${demoBtn}</section>`;
+}
+function bindMvp(){
+  const c=$('#mvpcard'); if(!c) return;
+  c.querySelectorAll('.mvp-opt').forEach(b=>b.onclick=async()=>{
+    const st=mvpState(); if(!st.open) return;
+    const r = await MVP.vote(st.open.f.j, b.dataset.id);
+    if(r==='ok'){ toast(`Voto para ${byId(b.dataset.id).name}`); refreshMvp(); } else toast('No se ha podido votar. Revisa la conexión.');
+  });
+  c.querySelectorAll('.mvp-champ').forEach(b=>b.onclick=()=>openPlayer(+b.dataset.n));
+  if($('#mvplogin')) $('#mvplogin').onclick=()=>openLogin(()=>refreshMvp());
+  if($('#mvpdemo')) $('#mvpdemo').onclick=()=>{ mvpDemo=!mvpDemo; refreshMvp(); };
+  // cuenta atrás; al llegar a cero la tarjeta cambia sola
+  clearInterval(mvpTick);
+  mvpTick=setInterval(()=>{
+    const els=document.querySelectorAll('#mvpcard .clock-in'); if(!els.length) return;
+    els.forEach(e=>{ const left=+e.dataset.to-Date.now(); if(left<=0){ refreshMvp(); renderPlantilla(); } else e.innerHTML=fmtCount(left); });
+  },1000);
+}
+function refreshMvp(){ const c=$('#mvpcard'); if(c){ c.outerHTML=mvpHtml(); bindMvp(); } }
 
 let demoOpen=false, tick=null;
 /* Top goleadores (top 6). Empates: comparten puesto y color de medalla */
@@ -984,8 +1139,10 @@ function renderInicio(){
         local:'Modo prueba: base de datos sin conectar, todo se guarda solo en este móvil'}[FB.mode]}</div>
     ${FB.mode==='local' || /[?&]prueba/.test(location.search) ? `<button class="demo" id="demo">${demoOpen?'Volver al horario real':'Prueba: simular convocatoria abierta'}</button>`:''}
   </section>
-  ${topScorersHtml()}`;
+  ${topScorersHtml()}
+  ${mvpHtml()}`;
   el.querySelectorAll('.ts-row').forEach(r=>r.onclick=()=>openPlayer(+r.dataset.n));
+  bindMvp();
 
   el.querySelectorAll('.me-box [data-v]').forEach(b=>b.onclick=()=>{
     // si aún no ha entrado, primero pide quién es y su PIN, y luego apunta
@@ -1192,6 +1349,7 @@ function renderPlantilla(){
       <button class="player" data-p="${p.n}">
         <span class="dorsal gold-txt">${p.n}</span>
         ${p.id===CAPITAN?'<span class="arm corner" title="Capitán">C</span>':''}
+        ${mvpCount(p.id)?`<span class="mvp-badge" title="MVP ${mvpCount(p.id)}">${CROWN}${mvpCount(p.id)>1?mvpCount(p.id):''}</span>`:''}
         <span class="pname">${esc(p.name)}</span>
         <span class="pos">${POS_ONE[p.pos]}</span>
         <span class="cuff sm" aria-hidden="true"></span>
@@ -1236,7 +1394,7 @@ function openPlayer(n){
     return;
   }
   $('#sheet-body').innerHTML = head + `
-    <div class="stats">${keys.map(([k,l])=>`<div class="stat"><b class="gold-txt">${st[k]}</b><small>${l}</small></div>`).join('')}</div>
+    <div class="stats">${keys.map(([k,l])=>`<div class="stat"><b class="gold-txt">${st[k]}</b><small>${l}</small></div>`).join('')}<div class="stat"><b class="gold-txt">${mvpCount(p.id)}</b><small>MVP</small></div></div>
     ${isEditor()?`<button class="act" id="sededit" style="width:100%;margin-top:14px">${I.edit}Corregir estadísticas</button>`:''}
     </div>`;
   $('#sheet').classList.add('on');
@@ -1353,7 +1511,7 @@ renderUser();
 $('#userbtn').onclick=()=>openLogin();
 $('#modal').onclick=e=>{ if(e.target.id==='modal') closeLogin(); };
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && LG) closeLogin(); });
-FB.init().then(()=>AUTH.init()).then(()=>{ if(CONV.jornada) CONV.watch(CONV.jornada, true); RES.init(); renderUser(); renderInicio(); refreshResults(); });
+FB.init().then(()=>AUTH.init()).then(()=>{ if(CONV.jornada) CONV.watch(CONV.jornada, true); RES.init(); MVP.init(); renderUser(); renderInicio(); renderPlantilla(); refreshResults(); });
 </script>
 </body>
 </html>
