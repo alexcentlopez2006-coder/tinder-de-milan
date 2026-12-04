@@ -71,6 +71,25 @@ h1,h2,h3,.hd{font-family:var(--hd);font-weight:400;letter-spacing:.03em;margin:0
   background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 1px,transparent 1px 7px),repeating-linear-gradient(-45deg,rgba(255,255,255,.025) 0 1px,transparent 1px 7px)}
 .hero .brush{position:absolute;top:-4%;right:4%;width:40%;height:108%;opacity:.5;pointer-events:none}
 .hero > :not(.brush){position:relative}
+/* brasas de fogata (doradas) que suben por la tarjeta del partido */
+.embers{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
+.mcard.ours > :not(.embers){position:relative}
+.embers::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-30px;height:80px;
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,170,60,.22),rgba(203,10,18,.10) 45%,transparent 70%);animation:glow 3.2s ease-in-out infinite alternate}
+.ember{position:absolute;bottom:-12px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle,#fff6d6 0 18%,#f6d27a 40%,#d6a03c 65%,rgba(214,120,40,0) 72%);
+  box-shadow:0 0 6px 1px rgba(246,190,90,.75),0 0 14px 3px rgba(214,140,50,.35);
+  opacity:0;animation:rise var(--d) linear var(--delay) infinite, flick calc(var(--d)/6) ease-in-out var(--delay) infinite alternate}
+.ember.ash{background:radial-gradient(circle,#e9cf8a 0 30%,rgba(154,112,54,.6) 60%,transparent 72%);box-shadow:0 0 4px rgba(214,178,106,.4)}
+@keyframes rise{
+  0%  {transform:translate(0,0) scale(1);opacity:0}
+  8%  {opacity:1}
+  35% {transform:translate(calc(var(--dx)*.6),calc(var(--h)*-.35)) scale(.95)}
+  60% {transform:translate(calc(var(--dx)*-.4),calc(var(--h)*-.6)) scale(.8);opacity:.9}
+  100%{transform:translate(var(--dx),calc(var(--h)*-1)) scale(.3);opacity:0}}
+@keyframes flick{0%{filter:brightness(1)}50%{filter:brightness(1.6)}100%{filter:brightness(.7)}}
+@keyframes glow{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.embers{display:none}}
 .hero-tags{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .pill{font:700 12px var(--bd);color:#000;background:var(--goldgrad);border-radius:6px;padding:3px 8px;letter-spacing:.04em;text-transform:uppercase}
 .pill.ghost{background:rgba(0,0,0,.5);color:var(--gold);border:1px solid var(--gold)}
@@ -456,7 +475,7 @@ h2 .arm{font-size:18px;height:24px;min-width:24px;margin-left:8px}
    DATOS — todo lo editable está aquí
    ===================================================================== */
 /* Versión de la app: si en GitHub hay otra distinta, la app se recarga sola */
-const APP_VERSION = '2026-12-05-admin';
+const APP_VERSION = '2026-12-05-brasas';
 const US = 'Tinder de Milán';
 const VENUE = 'Fútbol 11 (7 Nº2) Wilfred Agbonavbare';
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=' +
@@ -864,6 +883,14 @@ const BRUSH = `<svg class="brush" viewBox="0 0 120 400" preserveAspectRatio="non
     <rect x="16" y="200" width="5" height="120" opacity=".6"/>
   </g></svg>`;
 
+/* Brasas doradas para la tarjeta de nuestro partido (Partidos) */
+function embersHtml(n=16, hMin=90, hMax=170){
+  const r=(a,b)=>a+Math.random()*(b-a);
+  return '<div class="embers" aria-hidden="true">' + Array.from({length:n},(_,i)=>{
+    const ash=i%5===0;
+    return `<i class="ember${ash?' ash':''}" style="--x:${r(2,98).toFixed(1)}%;--s:${(ash?r(1.8,3):r(2,4.2)).toFixed(1)}px;--d:${r(3.5,7).toFixed(2)}s;--delay:${(-r(0,7)).toFixed(2)}s;--dx:${r(-26,26).toFixed(0)}px;--h:${r(hMin,hMax).toFixed(0)}px"></i>`;
+  }).join('') + '</div>';
+}
 const ARM = '<span class="arm" title="Capitán">C</span>';   // brazalete de capitán
 const I = {
   pin:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>',
@@ -1309,7 +1336,7 @@ function renderJornada(){
       else if(g.when && g.when<now) box=`<div class="score pend">Sin resultado</div>`;
       else box=`<div class="score pend">${g.when?fmtTime(g.when):'--:--'}</div>`;
       const scorers = ours && s.goles.length ? goalsSummary(s.goles,true) : '';
-      return `<div class="mcard ${ours?'ours':''}" role="button" tabindex="0" data-key="${g.key}">
+      return `<div class="mcard ${ours?'ours':''}" role="button" tabindex="0" data-key="${g.key}">${ours?embersHtml():''}
         <div class="mrow">
           <div class="h tn ${g.home===US?'us':''}">${esc(g.home)}</div>${box}
           <div class="tn ${g.away===US?'us':''}">${esc(g.away)}</div>
