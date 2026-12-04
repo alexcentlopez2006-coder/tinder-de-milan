@@ -29,7 +29,8 @@ service cloud.firestore {
       'currito',
       'ariel',
       'ivan',
-      'cote'
+      'cote',
+      'admin'
       ];
     }
 
@@ -37,6 +38,11 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email != null
         && request.auth.token.email.matches('^[a-z0-9-]+@jugadores[.]tinderdemilan[.]app$')
         && me() in plantilla();
+    }
+
+    // El admin de la app puede entrar y editar, pero no se apunta ni vota el MVP
+    function jugador() {
+      return logueado() && me() != 'admin';
     }
 
     function formaValida(d) {
@@ -58,10 +64,10 @@ service cloud.firestore {
     //   si: [jugadores que van]   no: [jugadores que no pueden]
     match /convocatorias/{jornada} {
       allow read: if true;
-      allow create: if logueado() && jornada.matches('J[0-9]{1,2}')
+      allow create: if jugador() && jornada.matches('J[0-9]{1,2}')
         && formaValida(request.resource.data)
         && request.resource.data.si.toSet().union(request.resource.data.no.toSet()).hasOnly([me()]);
-      allow update: if logueado()
+      allow update: if jugador()
         && formaValida(request.resource.data)
         && soloMiVoto(resource.data, request.resource.data);
       allow delete: if false;
@@ -89,7 +95,7 @@ service cloud.firestore {
     // Resultados: solo los capitanes (Cote y Cito) los ponen. Lo ve todo el mundo.
     //   resultados/J7_5 = { hg, ag, goles:[{autor, asist, pen}], por, actualizado }
     function capitan() {
-      return logueado() && me() in ['cote', 'cito'];
+      return logueado() && me() in ['cote', 'cito', 'admin'];
     }
     match /resultados/{partido} {
       allow read: if true;
@@ -121,13 +127,13 @@ service cloud.firestore {
     //   mvp/J7 = { votos: {votante: votado}, actualizado }
     function votoMvpValido(d) {
       return d.keys().hasOnly(['votos', 'actualizado']) && d.votos is map
-        && d.votos[me()] in plantilla() && d.votos[me()] != me();
+        && d.votos[me()] in plantilla() && d.votos[me()] != me() && d.votos[me()] != 'admin';
     }
     match /mvp/{jornada} {
       allow read: if true;
-      allow create: if logueado() && jornada.matches('J[0-9]{1,2}') && votoMvpValido(request.resource.data)
+      allow create: if jugador() && jornada.matches('J[0-9]{1,2}') && votoMvpValido(request.resource.data)
         && request.resource.data.votos.keys().hasOnly([me()]);
-      allow update: if logueado() && votoMvpValido(request.resource.data)
+      allow update: if jugador() && votoMvpValido(request.resource.data)
         && request.resource.data.votos.diff(resource.data.votos).affectedKeys().hasOnly([me()]);
       allow delete: if false;
     }

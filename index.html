@@ -456,7 +456,7 @@ h2 .arm{font-size:18px;height:24px;min-width:24px;margin-left:8px}
    DATOS — todo lo editable está aquí
    ===================================================================== */
 /* Versión de la app: si en GitHub hay otra distinta, la app se recarga sola */
-const APP_VERSION = '2026-12-04-avisos';
+const APP_VERSION = '2026-12-05-admin';
 const US = 'Tinder de Milán';
 const VENUE = 'Fútbol 11 (7 Nº2) Wilfred Agbonavbare';
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=' +
@@ -524,15 +524,18 @@ const PLAYERS = [
   // Delanteros
   {n:19, name:'Iván',        pos:'DEL', pj:0, g:2, a:0},
   {n:9,  name:'Cote',        pos:'DEL', pj:0, g:6, a:0},
+  // Perfil para el admin de la app (no es jugador): puede entrar, recibir avisos y editar,
+  // pero no se apunta, no vota el MVP y no sale en la plantilla.
+  {n:0,  name:'Admin',       pos:'STAFF', staff:true},
 ];
 /* Fútbol 7: máximo de jugadores convocados por partido */
 const MAX_CONV = 12;
 /* Capitán (lleva brazalete) y quién puede poner resultados */
 const CAPITAN = 'cote';
-const EDITORES = ['cote', 'cito'];
+const EDITORES = ['cote', 'cito', 'admin'];
 
 const POS_NAME = {POR:'Porteros', DEF:'Defensas', MED:'Medio centros y extremos', DEL:'Delanteros'};
-const POS_ONE  = {POR:'Portero', DEF:'Defensa', MED:'Medio/Extremo', DEL:'Delantero'};
+const POS_ONE  = {POR:'Portero', DEF:'Defensa', MED:'Medio/Extremo', DEL:'Delantero', STAFF:'Admin de la app'};
 
 /* =====================================================================
    PREPARACIÓN DE DATOS
@@ -565,6 +568,8 @@ const store = {
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 PLAYERS.forEach(p=>{ if(!p.id) p.id = slug(p.name); });
 const byId = id => PLAYERS.find(p=>p.id===id);
+const JUGADORES = PLAYERS.filter(p=>!p.staff);          // sin el admin
+const dorsal = p => p.staff ? '⚙' : p.n;
 const EMAIL_DOMAIN = 'jugadores.tinderdemilan.app';   // no se envían correos: solo sirve de "usuario"
 const emailOf = id => `${id}@${EMAIL_DOMAIN}`;
 const pwdOf = pin => `tdm-${pin}`;                    // Firebase pide contraseñas de 6+ caracteres
@@ -955,7 +960,7 @@ function mvpState(){
 }
 function mvpCandidates(j){
   const conv = (RES.convs['J'+j]||[]).map(byId).filter(Boolean);
-  return conv.length>=2 ? conv : PLAYERS.slice().sort((a,b)=>a.n-b.n);
+  return conv.length>=2 ? conv : JUGADORES.slice().sort((a,b)=>a.n-b.n);
 }
 function mvpWinners(j){
   const cnt={}; Object.values(MVP.votos(j)).forEach(id=>{ if(byId(id)) cnt[id]=(cnt[id]||0)+1; });
@@ -985,10 +990,11 @@ function mvpHtml(){
   const rivalOf = g => g.home===US ? g.away : g.home;
   let body='';
   if(st.open){
-    const j=st.open.f.j, votos=MVP.votos(j), me=AUTH.me, mine=me?votos[me]:null, total=Object.keys(votos).length;
+    const j=st.open.f.j, votos=MVP.votos(j), staff=AUTH.me && byId(AUTH.me).staff, me=staff?null:AUTH.me, mine=me?votos[me]:null, total=Object.keys(votos).length;
     body = `<div class="mvp-sub">Jornada ${j} · vs ${esc(rivalOf(st.open.g))}</div>
       <div class="mvp-clock open"><span class="lbl">Se cierra en</span><div class="clock-in" data-to="${st.open.close.getTime()}">${fmtCount(st.open.close-new Date())}</div></div>
       ${me ? `<div class="mvp-hint">${mine?`Has votado a <b>${esc(byId(mine).name)}</b>. Puedes cambiarlo.`:'Elige al mejor del partido:'}</div>`
+           : staff ? `<div class="mvp-hint">Como Admin no votas: solo ves la votación.</div>`
            : `<button class="leave" id="mvplogin">${I.user} Inicia sesión para votar</button>`}
       <div class="mvp-grid">${mvpCandidates(j).map(p=>`
         <button class="mvp-opt ${mine===p.id?'on':''}" data-id="${p.id}" ${!me||p.id===me?'disabled':''} aria-pressed="${mine===p.id}">
@@ -1125,7 +1131,7 @@ let demoOpen=false, tick=null;
 /* Top goleadores (top 6). Empates: comparten puesto y color de medalla */
 const TOP_N = 6;
 function topScorersHtml(){
-  const list = PLAYERS.map(p=>({p, g:statsOf(p).g})).filter(x=>x.g>0)
+  const list = JUGADORES.map(p=>({p, g:statsOf(p).g})).filter(x=>x.g>0)
     .sort((a,b)=>b.g-a.g || a.p.name.localeCompare(b.p.name)).slice(0,TOP_N);
   let rank=0, prev=null;
   list.forEach((x,i)=>{ if(x.g!==prev){ rank=i+1; prev=x.g; } x.rank=rank; });
@@ -1168,10 +1174,10 @@ function renderInicio(){
   const votes = CONV.votes;
   const ready = FB.mode==='local' || FB.mode==='online';
   const me = AUTH.me ? byId(AUTH.me) : null, mine = me ? votes[me.id] : null;
-  const canVote = isOpen && ready && !CONV.busy && !!me;
+  const canVote = isOpen && ready && !CONV.busy && !!me && !me.staff;
   const yes = PLAYERS.filter(p=>votes[p.id]==='si').length;
   const no  = PLAYERS.filter(p=>votes[p.id]==='no').length;
-  const tot = PLAYERS.length;
+  const tot = JUGADORES.length;
   const full = yes >= MAX_CONV;
 
   el.innerHTML = `
@@ -1212,7 +1218,8 @@ function renderInicio(){
           ? `Se abre el <b>${fmtLong(opens)} a las 9:00</b>.`
           : `Se abrirá el miércoles a las 9:00 cuando se confirme la fecha.`}</div>`}
     <div class="me-box">
-      ${!ready ? `<div class="me-txt">Conectando…</div>`
+      ${me && me.staff ? `<div class="me-note" style="text-align:center">Has entrado como <b>Admin</b>: no te apuntas ni ocupas plaza.</div>`
+       : !ready ? `<div class="me-txt">Conectando…</div>`
        : !isOpen ? `<button class="join" disabled>${I.lock}Me apunto</button>
                     <div class="me-note">Podrás apuntarte cuando se abra la convocatoria.</div>`
        : mine==='si' ? `<div class="joined">${I.yes}<div><b>Estás apuntado</b><span>Apareces en la convocatoria</span></div></div>
@@ -1221,8 +1228,8 @@ function renderInicio(){
           ${full ? `<div class="me-note">No quedan plazas. Si alguien se borra, podrás apuntarte.</div>`:''}
           ${mine==='no' ? `<div class="me-note">Has dicho que no puedes ir.</div>`
                         : `<button class="leave" data-v="no" ${!me || canVote ? '' : 'disabled'}>No puedo ir</button>`}`}
-      ${me ? `<div class="me-hi"><span class="who">${I.user}Has entrado como <b>${esc(me.name)}</b></span></div>`
-           : ready ? `<div class="me-note" style="text-align:center">¿Ya estás apuntado? Inicia sesión arriba ${I.user}</div>` : ''}
+      ${me && !me.staff ? `<div class="me-hi"><span class="who">${I.user}Has entrado como <b>${esc(me.name)}</b></span></div>`
+           : !me && ready ? `<div class="me-note" style="text-align:center">¿Ya estás apuntado? Inicia sesión arriba ${I.user}</div>` : ''}
     </div>
 
     <div class="conv-list-head"><span>Convocados</span><b class="gold-txt">${yes}/${MAX_CONV}</b></div>
@@ -1396,7 +1403,7 @@ function drawEditor(){
   const mine = ours ? (usHome?ED.hg:ED.ag) : 0;
   while(ED.goles.length<mine) ED.goles.push({autor:'',asist:'',pen:false});
   ED.goles.length = mine;
-  const opts = (sel, extra) => extra + PLAYERS.slice().sort((a,b)=>a.n-b.n).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${p.n} · ${esc(p.name)}</option>`).join('');
+  const opts = (sel, extra) => extra + JUGADORES.slice().sort((a,b)=>a.n-b.n).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${p.n} · ${esc(p.name)}</option>`).join('');
   const step = (side,val,name) => `<div class="stp"><div class="stp-n ${name===US?'us':''}">${esc(name)}</div>
       <div class="stp-c"><button type="button" data-s="${side}" data-d="-1" aria-label="Menos">−</button><b>${val}</b><button type="button" data-s="${side}" data-d="1" aria-label="Más">+</button></div></div>`;
   $('#sheet-body').innerHTML = `
@@ -1518,7 +1525,7 @@ let LG = null;   // estado de la tarjeta: {sel, open, after}
 function renderUser(){
   const b=$('#userbtn'), me=AUTH.me?byId(AUTH.me):null;
   b.className = 'user-btn'+(me?' in':'');
-  b.innerHTML = me ? me.n : I.user;
+  b.innerHTML = me ? dorsal(me) : I.user;
   b.setAttribute('aria-label', me ? `Sesión de ${me.name}` : 'Iniciar sesión');
 }
 function openLogin(after){
@@ -1532,7 +1539,7 @@ function refreshLogin(){
   if(me && !LG.after){   // ya ha entrado: tarjeta de perfil
     box.innerHTML = `<div class="cuff sm" aria-hidden="true"></div><div class="mc-in">
       <button class="x" id="mclose" aria-label="Cerrar">${I.x}</button>
-      <div class="crown sm">${wreath()}<span class="big gold-txt">${me.n}</span></div>
+      <div class="crown sm">${wreath()}<span class="big gold-txt">${dorsal(me)}</span></div>
       <h2 class="mc-name">${esc(me.name)}${me.id===CAPITAN?ARM:''}</h2><div class="m" style="text-align:center">${POS_ONE[me.pos]}${me.id===CAPITAN?' · Capitán':''} · sesión iniciada</div>
       ${EDITORES.includes(me.id)?`<div class="mc-hint" style="margin-top:12px">Puedes poner los <b>resultados y goleadores</b>: ve a Partidos y pulsa el partido.</div>`:''}
       ${avisosProfileHtml()}
@@ -1549,11 +1556,11 @@ function refreshLogin(){
     <h2 class="mc-title">Iniciar sesión</h2>
     <label class="mc-lbl">Jugador</label>
     <button class="pick ${LG.open?'open':''}" id="pick" aria-expanded="${LG.open}">
-      ${sel ? `<span class="dor">${sel.n}</span><span>${esc(sel.name)}</span>` : `<span class="ph">Elige tu jugador</span>`}
+      ${sel ? `<span class="dor">${dorsal(sel)}</span><span>${esc(sel.name)}</span>` : `<span class="ph">Elige tu jugador</span>`}
       <svg class="ic chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-    ${LG.open ? `<div class="pick-list" role="listbox">${PLAYERS.slice().sort((a,b)=>a.n-b.n).map(p=>`
+    ${LG.open ? `<div class="pick-list" role="listbox">${JUGADORES.slice().sort((a,b)=>a.n-b.n).concat(PLAYERS.filter(p=>p.staff)).map(p=>`
       <button role="option" class="pick-opt" data-id="${p.id}" aria-selected="${p.id===LG.sel}">
-        <span class="dor">${p.n}</span><span class="nm">${esc(p.name)}${p.id===CAPITAN?ARM:''}</span><span class="ps">${POS_ONE[p.pos]}</span></button>`).join('')}</div>` : ''}
+        <span class="dor">${dorsal(p)}</span><span class="nm">${esc(p.name)}${p.id===CAPITAN?ARM:''}</span><span class="ps">${POS_ONE[p.pos]}</span></button>`).join('')}</div>` : ''}
     <form id="codeform" class="codeform" ${LG.open?'hidden':''}>
       <label class="mc-lbl" for="code">${nuevo?'Crea tu código':'Código'}</label>
       ${nuevo?`<div class="mc-hint">Es tu primera vez: el código que pongas será tu contraseña <b>para siempre</b>. Apúntalo.</div>`:''}
