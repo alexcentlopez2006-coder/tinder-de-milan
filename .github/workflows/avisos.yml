@@ -3,7 +3,12 @@ name: Avisos al equipo
 on:
   schedule:
     - cron: '*/15 * * * *'   # cada 15 minutos (GitHub a veces se retrasa unos minutos)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Aviso de prueba: escribe el jugador (p. ej. alex) o "todos". Vacío = funcionamiento normal'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -37,6 +42,7 @@ jobs:
           VAPID_PUBLIC: BKV2f4EPA0WRyCKupLIhnKI9saAFXE6_6QIMsdkirVoOGjEo3kl6Sg757ihCsMbarxUNzHnynrZyvEbLSv5CLPA
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ESTADO: estado.json
+          PRUEBA: ${{ github.event.inputs.prueba }}
         run: node tools/avisos.mjs
       - name: Guardar lo enviado
         run: |

@@ -62,6 +62,23 @@ for (const p of partidos) {
 }
 
 // ---------- estado (lo ya enviado) ----------
+// ---------- aviso de prueba (lanzado a mano desde GitHub → Actions) ----------
+if (process.env.PRUEBA) {
+  if (!process.env.VAPID_PRIVATE) { console.error('Falta el secreto VAPID_PRIVATE en GitHub (Settings → Secrets and variables → Actions).'); process.exit(1); }
+  webpush.setVapidDetails('https://github.com/alexcentlopez2006-coder/tinder-de-milan', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+  const quien = process.env.PRUEBA.trim().toLowerCase();
+  const todas = process.env.SUBS_JSON ? JSON.parse(process.env.SUBS_JSON) : await suscripciones();
+  const lista = quien === 'todos' ? todas : todas.filter(s => s.jugador === quien);
+  console.log(`Aviso de prueba para "${quien}": ${lista.length} móvil(es). Jugadores con avisos: ${[...new Set(todas.map(s => s.jugador))].join(', ') || 'ninguno'}`);
+  let ok = 0;
+  for (const { sub } of lista) {
+    try { await webpush.sendNotification(sub, JSON.stringify({ title: '🔔 Aviso de prueba', body: '¡Los avisos del Tinder de Milán funcionan!', tag: 'prueba', url: APP_URL }), { TTL: 3600 }); ok++; }
+    catch (err) { console.log(`  fallo ${err.statusCode || err.message}`); }
+  }
+  console.log(`Enviados: ${ok} de ${lista.length}`);
+  process.exit(lista.length && ok === lista.length ? 0 : 1);
+}
+
 let estado = { enviados: {} };
 try { estado = JSON.parse(fs.readFileSync(ESTADO, 'utf8')); } catch {}
 const tocan = eventos.filter(e => e.at <= now && now - e.at < MARGEN_H * 3600e3 && !estado.enviados[e.id]);
