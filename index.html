@@ -73,7 +73,8 @@ h1,h2,h3,.hd{font-family:var(--hd);font-weight:400;letter-spacing:.03em;margin:0
 .hero > :not(.brush){position:relative}
 /* brasas de fogata (doradas) que suben por la tarjeta del partido */
 .embers{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
-.mcard.ours > :not(.embers){position:relative}
+.mcard.ours > :not(.embers), .board.ours > :not(.embers){position:relative}
+.board.ours{position:relative;overflow:hidden;border-color:rgba(214,178,106,.55)}
 .embers::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-30px;height:80px;
   background:radial-gradient(ellipse at 50% 100%,rgba(255,170,60,.22),rgba(203,10,18,.10) 45%,transparent 70%);animation:glow 3.2s ease-in-out infinite alternate}
 .ember{position:absolute;bottom:-12px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;
@@ -475,7 +476,7 @@ h2 .arm{font-size:18px;height:24px;min-width:24px;margin-left:8px}
    DATOS — todo lo editable está aquí
    ===================================================================== */
 /* Versión de la app: si en GitHub hay otra distinta, la app se recarga sola */
-const APP_VERSION = '2026-12-05-brasas';
+const APP_VERSION = '2026-12-05-brasas2';
 const US = 'Tinder de Milán';
 const VENUE = 'Fútbol 11 (7 Nº2) Wilfred Agbonavbare';
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=' +
@@ -1400,7 +1401,7 @@ function openMatch(key, refresh){
     <div class="sheet-in">
       <button class="x" id="close" aria-label="Cerrar">${I.x}</button>
       <div class="label-sm">Jornada ${g.j} · ${g.when?fmtShort(g.when)+' · '+fmtTime(g.when):''}</div>
-      <div class="board">
+      <div class="board ${ours?'ours':''}">${ours?embersHtml(20,70,140):''}
         <div class="bt ${g.home===US?'us':''}">${esc(g.home)}</div>
         <div class="bs">${played(g)?`${s.hg}<i>-</i>${s.ag}`:`<small>${started?'Sin resultado':'Por jugar'}</small>`}</div>
         <div class="bt ${g.away===US?'us':''}">${esc(g.away)}</div>
