@@ -72,7 +72,10 @@ if (process.env.PRUEBA) {
   console.log(`Aviso de prueba para "${quien}": ${lista.length} móvil(es). Jugadores con avisos: ${[...new Set(todas.map(s => s.jugador))].join(', ') || 'ninguno'}`);
   let ok = 0;
   for (const { sub } of lista) {
-    try { await webpush.sendNotification(sub, JSON.stringify({ title: '🔔 Aviso de prueba', body: '¡Los avisos del Tinder de Milán funcionan!', tag: 'prueba', url: APP_URL }), { TTL: 3600 }); ok++; }
+    const msg = (process.env.MENSAJE || '').trim();
+    const aviso = msg ? { title: 'Tinder de Milán', body: msg, tag: 'mensaje-' + Date.now(), url: APP_URL }
+                      : { title: '🔔 Aviso de prueba', body: '¡Los avisos del Tinder de Milán funcionan!', tag: 'prueba', url: APP_URL };
+    try { await webpush.sendNotification(sub, JSON.stringify(aviso), { TTL: 3600 }); ok++; }
     catch (err) { console.log(`  fallo ${err.statusCode || err.message}`); }
   }
   console.log(`Enviados: ${ok} de ${lista.length}`);

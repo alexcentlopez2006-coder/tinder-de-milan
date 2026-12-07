@@ -9,6 +9,10 @@ on:
         description: 'Aviso de prueba: escribe el jugador (p. ej. alex) o "todos". Vacío = funcionamiento normal'
         required: false
         default: ''
+      mensaje:
+        description: 'Texto del aviso (solo si has puesto un jugador arriba). Vacío = aviso de prueba normal'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -43,6 +47,7 @@ jobs:
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ESTADO: estado.json
           PRUEBA: ${{ github.event.inputs.prueba }}
+          MENSAJE: ${{ github.event.inputs.mensaje }}
         run: node tools/avisos.mjs
       - name: Guardar lo enviado
         run: |
