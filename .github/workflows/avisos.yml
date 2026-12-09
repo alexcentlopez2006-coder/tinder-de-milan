@@ -17,14 +17,16 @@ on:
 permissions:
   contents: write
 
+# Las ejecuciones automáticas van de una en una (una puede estar esperando a la hora exacta);
+# las lanzadas a mano van aparte para no quedarse en cola detrás.
 concurrency:
-  group: avisos
+  group: avisos-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
   avisos:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 200   # puede esperar hasta ~3 h a que llegue la hora exacta de un aviso
     env:
       TZ: Europe/Madrid
     steps:
@@ -50,6 +52,7 @@ jobs:
           MENSAJE: ${{ github.event.inputs.mensaje }}
         run: node tools/avisos.mjs
       - name: Guardar lo enviado
+        if: always()   # también si se corta, para no repetir avisos
         run: |
           if cmp -s estado.json /tmp/estado-antes.json; then echo "Nada nuevo"; exit 0; fi
           mkdir -p /tmp/estado && cp estado.json /tmp/estado/

@@ -82,12 +82,6 @@ if (process.env.PRUEBA) {
   process.exit(lista.length && ok === lista.length ? 0 : 1);
 }
 
-let estado = { enviados: {} };
-try { estado = JSON.parse(fs.readFileSync(ESTADO, 'utf8')); } catch {}
-const tocan = eventos.filter(e => e.at <= now && now - e.at < MARGEN_H * 3600e3 && !estado.enviados[e.id]);
-console.log(`Ahora: ${now.toISOString()} · avisos que tocan: ${tocan.map(e => e.id).join(', ') || 'ninguno'}`);
-if (!tocan.length) process.exit(0);
-
 // ---------- suscripciones desde Firestore (lectura pública) ----------
 async function suscripciones() {
   const out = [];
@@ -104,12 +98,36 @@ async function suscripciones() {
   return out;
 }
 
+// ---------- lo que toca: ya pasado (hasta MARGEN_H tarde) y lo que viene en las próximas ESPERA_MAX_MIN ----------
+// GitHub no es puntual con los cron (a veces pasa cada 1-2 h). Por eso el robot, si ve que en las próximas
+// horas toca un aviso, se queda ESPERANDO y lo manda justo a su hora.
+const ESPERA_MAX_MIN = +(process.env.ESPERA_MAX_MIN || 170);
+let estado = { enviados: {} };
+try { estado = JSON.parse(fs.readFileSync(ESTADO, 'utf8')); } catch {}
+const pendiente = e => !estado.enviados[e.id];
+const atrasados = eventos.filter(e => pendiente(e) && e.at <= now && now - e.at < MARGEN_H * 3600e3);
+const proximos  = eventos.filter(e => pendiente(e) && e.at > now && e.at - now <= ESPERA_MAX_MIN * 60e3).sort((a, b) => a.at - b.at);
+console.log(`Ahora: ${now.toISOString()} · ya tocan: ${atrasados.map(e => e.id).join(', ') || 'ninguno'} · en espera: ${proximos.map(e => `${e.id} (${hora(e.at)})`).join(', ') || 'ninguno'}`);
+if (!atrasados.length && !proximos.length) process.exit(0);
+
 if (!process.env.SECO && !process.env.VAPID_PRIVATE) { console.error('Falta el secreto VAPID_PRIVATE en GitHub (Settings → Secrets and variables → Actions).'); process.exit(1); }
-const subs = process.env.SUBS_JSON ? JSON.parse(process.env.SUBS_JSON) : await suscripciones();
-console.log(`Móviles con avisos: ${subs.length}`);
 webpush.setVapidDetails('https://github.com/alexcentlopez2006-coder/tinder-de-milan', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE || 'x'.repeat(43));
 
-for (const e of tocan) {
+// reloj: real, o simulado en las pruebas (AHORA) sin esperar de verdad (SIN_ESPERA=1)
+const t0 = Date.now();
+const ahora = () => new Date(now.getTime() + (Date.now() - t0));
+let saltoSimulado = 0;
+const reloj = () => new Date(ahora().getTime() + saltoSimulado);
+async function esperarHasta(at) {
+  const ms = at - reloj();
+  if (ms <= 0) return;
+  console.log(`  esperando ${Math.round(ms / 60000)} min hasta las ${hora(at)}…`);
+  if (process.env.SIN_ESPERA) { saltoSimulado += ms; return; }
+  await new Promise(r => setTimeout(r, ms));
+}
+
+async function mandar(e) {
+  const subs = process.env.SUBS_JSON ? JSON.parse(process.env.SUBS_JSON) : await suscripciones();   // se leen justo antes, por si alguien los activó mientras
   const payload = JSON.stringify({ title: e.title, body: e.body, tag: e.id, url: APP_URL });
   let ok = 0, ko = 0;
   if (!process.env.SECO) {
@@ -118,7 +136,11 @@ for (const e of tocan) {
       catch (err) { ko++; console.log(`  fallo ${err.statusCode || ''} (${(sub.endpoint || '').slice(0, 40)}…)`); }
     }));
   }
-  console.log(`${e.id}: "${e.title} — ${e.body}" → ${ok} enviados, ${ko} fallidos`);
-  estado.enviados[e.id] = now.toISOString();
+  const t = reloj();
+  console.log(`${e.id} a las ${hora(t)}: "${e.title} — ${e.body}" → ${ok} enviados, ${ko} fallidos (${subs.length} móviles)`);
+  estado.enviados[e.id] = t.toISOString();
+  fs.writeFileSync(ESTADO, JSON.stringify(estado, null, 2));   // se guarda tras cada aviso
 }
-fs.writeFileSync(ESTADO, JSON.stringify(estado, null, 2));
+
+for (const e of atrasados) await mandar(e);
+for (const e of proximos) { await esperarHasta(e.at); await mandar(e); }
