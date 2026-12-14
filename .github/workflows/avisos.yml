@@ -1,6 +1,9 @@
 name: Avisos al equipo
 
 on:
+  push:                      # al subir cambios de la app (p. ej. resultados de una jornada)
+    branches: [main]
+    paths: [index.html]
   schedule:
     - cron: '*/15 * * * *'   # cada 15 minutos (GitHub a veces se retrasa unos minutos)
   workflow_dispatch:
@@ -50,11 +53,15 @@ jobs:
           ESTADO: estado.json
           PRUEBA: ${{ github.event.inputs.prueba }}
           MENSAJE: ${{ github.event.inputs.mensaje }}
+          MODO: ${{ github.event_name == 'push' && 'resultados' || 'horario' }}
         run: node tools/avisos.mjs
       - name: Guardar lo enviado
         if: always()   # también si se corta, para no repetir avisos
         run: |
           if cmp -s estado.json /tmp/estado-antes.json; then echo "Nada nuevo"; exit 0; fi
+          # mezclar con lo que haya guardado otra ejecución mientras tanto (no perder avisos ya enviados)
+          if git fetch --depth=1 origin avisos-estado 2>/dev/null; then git show FETCH_HEAD:estado.json > /tmp/estado-remoto.json || true; fi
+          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('estado.json'));let b={enviados:{}};try{b=JSON.parse(fs.readFileSync('/tmp/estado-remoto.json'))}catch{};a.enviados={...b.enviados,...a.enviados};fs.writeFileSync('estado.json',JSON.stringify(a,null,2))"
           mkdir -p /tmp/estado && cp estado.json /tmp/estado/
           cd /tmp/estado
           git init -q && git checkout -q -b avisos-estado
