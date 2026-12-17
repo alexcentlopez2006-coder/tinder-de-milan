@@ -17,6 +17,10 @@
 >
 > **Novedades de la versión 3** (marcadas con 🔔): **avisos al móvil** (§18), **perfil Admin** para el dueño de la app (§19),
 > **efecto de brasas** en los partidos (§20) y más lecciones aprendidas (§17). Hechas en el Tinder de Milán.
+>
+> **Novedades de la versión 4** (marcadas con ⏱): avisos **puntuales al minuto** (el robot espera a la hora exacta),
+> aviso **"Partido terminado"** solo para los editores, aviso **"Resultados de la jornada"** para todos al subir los
+> resultados, **mensajes personalizados** a mano, cómo **ver o reiniciar el código** de un jugador (§4) y más lecciones (§17).
 
 ---
 
@@ -107,6 +111,11 @@ Ese icono muestra un muñequito si no hay sesión y el **dorsal** del jugador si
   En `registrados/<id>` se marca quién ya tiene código, para saber si es su primera vez.
 - **Aviso al equipo:** que cada uno cree su código pronto, para que nadie entre antes con su nombre.
 - **Reiniciar un código:** borrar al usuario en *Authentication → Users* y los documentos `codigos/<id>` y `registrados/<id>`.
+- ⏱ **Ver el código de un jugador que lo ha olvidado** (lo hace el admin desde el móvil): darle el **enlace directo**
+  `https://console.firebase.google.com/project/<proyecto>/firestore/databases/-default-/data/~2Fcodigos~2F<id>`.
+  En el móvil, pulsar la colección `codigos` abre el primer documento y oculta los demás: por eso mejor el enlace.
+  El valor sale cortado: girar el móvil o pulsar el lápiz solo para leer y **Cancelar**. Avisar de **no tocar lápices ni papeleras**.
+  Si el usuario teme haber borrado algo, comprobarlo leyendo por REST las colecciones públicas (sin escribir nada).
 
 ## 5. Capitanes / editores
 
@@ -412,6 +421,10 @@ Al terminar, darle al usuario **dos mensajes listos para pegar en WhatsApp** (co
 
 Si luego cambia algo (p. ej. el máximo o el día de apertura), darle el **trozo del mensaje corregido**.
 
+🔔⏱ Mensajes que también se usaron: **"Activad los avisos"** (desde el icono de la pantalla de inicio → iniciar sesión → 🔔 Activar →
+Permitir; en iPhone solo desde el icono) y, para los editores, **"Poned los goleadores de la J*n*"** (Partidos → J*n* → pulsar el
+partido → Editar resultado → Guardar).
+
 ## 17. 🆕 Lecciones aprendidas
 
 - **Preguntar al principio:** máximo de convocados, día de apertura, lema, editores, capitán (si no hay, no se pone brazalete),
@@ -433,6 +446,16 @@ Si luego cambia algo (p. ej. el máximo o el día de apertura), darle el **trozo
   las notificaciones salen bloqueadas) y `ServiceWorker.deliverPushMessage` por CDP. Ojo: no lanzar el robot con
   `execFileSync` desde el mismo proceso que el servidor falso (se bloquea); usar `execFile`.
 - 🔔 Si el dueño de la app **no es jugador**, no puede probar nada que exija sesión: por eso existe el perfil **Admin** (§19).
+- ⏱ **No fiarse de la hora del cron de GitHub** para nada que tenga que ser puntual: usar "llegar antes y esperar" (§18).
+  Para comprobarlo: `gh api repos/<repo>/commits/main/check-runs?check_name=avisos` (a qué horas ha pasado) y la rama
+  `avisos-estado` (`git show FETCH_HEAD:estado.json`, a qué hora salió cada aviso).
+- ⏱ **Desde la sesión no se puede ver la clave VAPID privada en el chat** (el sistema lo bloquea, y está bien): pasarla en archivo.
+- ⏱ **Nunca probar abriendo la app con el `firebase-config.js` real:** una prueba que inicia sesión crearía cuentas reales y
+  "robaría" perfiles. Usar siempre una copia con la configuración vacía o el emulador, y bloquear `googleapis.com` por **hostname**
+  (las llamadas al emulador llevan "googleapis.com" en la ruta).
+- ⏱ **Al subir resultados de una jornada**, recordar que les llega un aviso a todos. Los goleadores los ponen los editores
+  desde la app (les llega el aviso de "Partido terminado").
+- ⏱ Si el usuario pregunta si está "para entregar" (trabajo de clase), no prometer nota: preguntar por la rúbrica y ofrecer una memoria.
 
 ## 18. 🔔 Avisos al móvil (Web Push)
 
@@ -443,6 +466,8 @@ Si luego cambia algo (p. ej. el máximo o el día de apertura), darle el **trozo
 | 📋 Convocatoria abierta | al abrirse (día y hora de `opensAt`, p. ej. miércoles 9:00) | "J7 vs Rival, domingo 13 a las 14:00. ¡Apúntate! Máximo 12." |
 | ⚽ Mañana hay partido | la víspera a las **21:00** | "vs Rival (fuera) a las 14:00 · campo… ¿Te has apuntado?" |
 | 👑 Votación MVP abierta | al acabar el partido (inicio + `DURACION_MIN`) | "¿Quién ha sido el mejor contra Rival? Tienes 24 horas." |
+| ⏱ Partido terminado (**solo `EDITORES`**) | a la vez que el del MVP | "J7 vs Rival: pon el resultado y los goleadores en la app (Partidos → J7)." |
+| ⏱ 📊 Resultados de la J*n* (todos) | al **subir** `index.html` con **todos** los resultados de una jornada de los últimos 7 días | "❌ Derrota: Rival 4-3 Nosotros. Ya están todos los resultados y la clasificación: vais 6º con 11 puntos." |
 
 Al pulsar el aviso se abre la app.
 
@@ -456,14 +481,32 @@ Al pulsar el aviso se abre la app.
     inicio y actívalos desde ahí"; bloqueados, "actívalos en los ajustes del navegador".
 - **Robot** `tools/avisos.mjs` + `.github/workflows/avisos.yml`:
   - Cron **cada 15 min** (`*/15 * * * *`), `TZ=Europe/Madrid`, `npm install web-push@3.6.7`.
-  - Lee el calendario **de `index.html`**: extrae `US`, `VENUE`, `T`, `CALENDAR` y `MAX_CONV` y los evalúa con `vm`.
+    ⏱ **GitHub NO lo cumple:** en la práctica pasa cada 1-2 h, y las horas en punto son las que más retrasa
+    (el primer aviso de las 9:00 salió a las 10:16).
+  - Lee el calendario **de `index.html`**: extrae `US`, `VENUE`, `T`, `CALENDAR`, `MAX_CONV` y `EDITORES` y los evalúa con `vm`.
     Si cambian los nombres de esas constantes, hay que tocar el robot.
-  - Calcula los avisos. Manda los que ya tocan, hasta **6 h** tarde como mucho (GitHub a veces se retrasa), y que no estén ya enviados.
+  - Calcula los avisos. Manda los que ya tocan, hasta **6 h** tarde como mucho, y que no estén ya enviados.
+  - ⏱ **Puntualidad: el robot llega antes y espera.** Si en las próximas `ESPERA_MAX_MIN` (170 min) toca un aviso,
+    se queda esperando (`setTimeout`) y lo manda **en el minuto exacto**. `timeout-minutes: 200` en el workflow.
+    Comprobado en real: víspera a las 21:00:01 y MVP a las 15:00:01. Guarda el estado **tras cada aviso** y el paso
+    "Guardar lo enviado" va con `if: always()`, para no repetir si se corta.
+  - ⏱ **Avisos con destinatarios:** un evento puede llevar `para: EDITORES`; entonces solo se manda a esos jugadores.
+  - ⏱ **Dos modos** (`MODO`): `horario` (cron y manual: convocatoria, víspera, MVP y fin, esperando a la hora) y
+    `resultados` (se lanza en cada **push a `main` que cambia `index.html`**: solo los avisos de resultados, sin esperar).
+    `concurrency: avisos-${{ github.event_name }}`, para que un push o una prueba a mano no queden en cola detrás de un robot que espera.
+  - ⏱ **Aviso de resultados:** una jornada "llega" cuando todos sus partidos tienen resultado en `CALENDAR` y es de los
+    últimos 7 días (así no avisa de las viejas). El texto calcula nuestro resultado y el puesto en la clasificación
+    (pts, DG, GF), sin los resultados de Firebase. Si la sesión sube una jornada, el aviso sale solo al momento.
   - Lee las suscripciones de Firestore por REST (lectura pública de `avisos`) y las manda con `web-push` (TTL 6 h, `urgency: high`).
   - Guarda lo enviado en `estado.json` en una **rama aparte `avisos-estado`**. Solo hace push si algo cambia.
+    ⏱ Antes de guardar **mezcla** con el `estado.json` remoto (puede haber otra ejecución en paralelo), para no perder avisos enviados.
   - Si falta el secreto, termina con error y **no** marca el aviso como enviado.
   - **Aviso de prueba:** *Actions → Avisos al equipo → Run workflow* con el campo `prueba` = id del jugador (p. ej. `admin`) o `todos`.
     Solo manda "🔔 Aviso de prueba" a ese jugador y no toca el estado. Es lo que confirmó que todo funcionaba.
+    ⏱ Segundo campo `mensaje`: si se rellena, manda **ese texto** (título "Nombre del equipo") en vez del de prueba.
+    Sirve para mensajes personales ("hola guapo, preparado para el partido?"). La sesión de Claude **no puede lanzar el
+    workflow**: lo lanza el usuario y luego la sesión puede comprobar el resultado con `gh api .../check-runs`
+    (sale ✅; el registro con "Enviados: 1 de 1" lo ve el usuario en la web).
 - **Claves VAPID:** se generan con `web-push generateVAPIDKeys()`. La **pública** va en `index.html` (`VAPID_PUBLIC`) y en el workflow.
   La **privada** va en el secreto de GitHub **`VAPID_PRIVATE`**, que **pone el usuario** (ver §17).
 
@@ -476,7 +519,9 @@ Al pulsar el aviso se abre la app.
 - **iPhone:** solo desde el icono de la pantalla de inicio, con **iOS 16.4 o posterior**.
 - **Android:** también desde Chrome.
 
-**Límites:** los avisos pueden llegar unos minutos tarde (por el cron de GitHub). GitHub **desactiva los cron** de un repo público
+**Límites:** ⏱ si GitHub pasa más de ~3 h sin despertar al robot, un aviso puede llegar tarde (hasta 6 h; después se descarta).
+Si pasa a menudo, la alternativa es un despertador externo (cron-job.org) que llame a `workflow_dispatch` con un token de GitHub
+de permisos mínimos. GitHub **desactiva los cron** de un repo público
 tras **60 días sin actividad**. Si un móvil borra el permiso, su suscripción falla (410) y simplemente se salta.
 
 ## 19. 🔔 Perfil Admin (el dueño de la app)
